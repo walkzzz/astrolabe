@@ -1,0 +1,149 @@
+{
+  "schema": "defect-ledger@1",
+  "updated": "2026-12-07",
+  "severity_scale": ["blocker", "critical", "major", "minor"],
+  "notes": "缺陷台账是'缺陷闭环'的控制面：每条缺陷必须挂回归测试，否则不允许关闭。escaped=true 表示该缺陷在验收/发布后才被发现，计入逃逸率。",
+  "defects": [
+    {
+      "id": "D1",
+      "title": "非 BMP 字符（emoji 等）导致 advance_one unwrap panic",
+      "severity": "blocker",
+      "status": "closed",
+      "source": "acceptance",
+      "acceptance_ref": "合法 Unicode 字面量上会崩溃",
+      "escaped": true,
+      "opened": "2026-12-05",
+      "closed": "2026-12-07",
+      "root_cause": "State.offset 以 code point 计，length() 返回 UTF-16 单元数，越界后 get_char 返回 None 被 unwrap",
+      "regression": [
+        "core/unicode_state_wbtest.mbt",
+        "char/unicode_char_wbtest.mbt"
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "slice / parse_prefix 对非 BMP 输入切错位置",
+      "severity": "critical",
+      "status": "closed",
+      "source": "acceptance",
+      "escaped": true,
+      "opened": "2026-12-05",
+      "closed": "2026-12-07",
+      "root_cause": "input[a:b] 是 UTF-16 索引，与 offset 域不一致",
+      "regression": [
+        "core/unicode_state_wbtest.mbt",
+        "char/unicode_char_wbtest.mbt"
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "alt 不回滚，第二分支从脏位置继续",
+      "severity": "blocker",
+      "status": "closed",
+      "source": "acceptance",
+      "acceptance_ref": "嵌套分支忽略显式截断并接受本应拒绝的输入",
+      "escaped": true,
+      "opened": "2026-12-05",
+      "closed": "2026-12-07",
+      "root_cause": "alt 未保存/恢复 offset 与 pos",
+      "regression": ["branch/state_semantics_wbtest.mbt"]
+    },
+    {
+      "id": "D4",
+      "title": "choice / 嵌套 alt 继承 D3 的脏状态",
+      "severity": "critical",
+      "status": "closed",
+      "source": "acceptance",
+      "escaped": true,
+      "opened": "2026-12-05",
+      "closed": "2026-12-07",
+      "root_cause": "choice 由 alt 折叠实现，同 D3",
+      "regression": ["branch/state_semantics_wbtest.mbt"]
+    },
+    {
+      "id": "D5",
+      "title": "not_followed_by 在匹配成功时泄漏游标",
+      "severity": "major",
+      "status": "closed",
+      "source": "review",
+      "escaped": false,
+      "opened": "2026-12-07",
+      "closed": "2026-12-07",
+      "root_cause": "负向前瞻失败分支未回滚",
+      "regression": ["branch/state_semantics_wbtest.mbt"]
+    },
+    {
+      "id": "D6",
+      "title": "recover 未在原始状态执行 fallback",
+      "severity": "major",
+      "status": "closed",
+      "source": "review",
+      "escaped": false,
+      "opened": "2026-12-07",
+      "closed": "2026-12-07",
+      "root_cause": "文档承诺 on the original state，实现未回滚",
+      "regression": ["branch/state_semantics_wbtest.mbt"]
+    },
+    {
+      "id": "D7",
+      "title": "peek 内层失败时泄漏游标",
+      "severity": "major",
+      "status": "closed",
+      "source": "review",
+      "escaped": false,
+      "opened": "2026-12-07",
+      "closed": "2026-12-07",
+      "root_cause": "lookahead 失败分支未回滚",
+      "regression": ["char/unicode_char_wbtest.mbt"]
+    },
+    {
+      "id": "D8",
+      "title": "many / many1 / sep_by 最后一次未承诺失败留下部分消耗",
+      "severity": "critical",
+      "status": "closed",
+      "source": "review",
+      "escaped": true,
+      "opened": "2026-12-07",
+      "closed": "2026-12-07",
+      "root_cause": "重复组合子失败分支未回滚；sep_by 因此吞掉尾部分隔符",
+      "regression": ["sequence/state_semantics_wbtest.mbt"]
+    },
+    {
+      "id": "D9",
+      "title": "JSON 合法代理对 \\uD83D\\uDE00 被拒绝",
+      "severity": "blocker",
+      "status": "closed",
+      "source": "acceptance",
+      "acceptance_ref": "合法 Unicode 字面量上会崩溃",
+      "escaped": true,
+      "opened": "2026-12-05",
+      "closed": "2026-12-07",
+      "root_cause": "hex4_to_char 单码点直转，无代理对合成路径",
+      "regression": ["examples/json/json_unicode_wbtest.mbt"]
+    },
+    {
+      "id": "D10",
+      "title": "JValue::stringify 对含 emoji 字符串 panic",
+      "severity": "blocker",
+      "status": "closed",
+      "source": "acceptance",
+      "escaped": true,
+      "opened": "2026-12-05",
+      "closed": "2026-12-07",
+      "root_cause": "按 s.length() 遍历 UTF-16 单元并 get_char，越界 unwrap",
+      "regression": ["examples/json/json_unicode_wbtest.mbt"]
+    },
+    {
+      "id": "D11",
+      "title": "stringify 不转义 C0 控制字符，输出非法 JSON",
+      "severity": "major",
+      "status": "closed",
+      "source": "review",
+      "escaped": false,
+      "opened": "2026-12-07",
+      "closed": "2026-12-07",
+      "root_cause": "仅处理 \\\" \\\\ \\n \\r \\t",
+      "regression": ["examples/json/json_unicode_wbtest.mbt"]
+    }
+  ]
+}

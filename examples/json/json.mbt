@@ -27,16 +27,30 @@ pub extend JValue with @debug.Debug::{to_repr}
 ///|
 /// Internal helper: escape a string for JSON output.
 fn stringify_string(s : String) -> String {
+  let hexdigits = "0123456789abcdef"
   let mut result : String = "\""
-  for i in 0..<s.length() {
-    let ch = s.get_char(i).unwrap()
-    match ch {
-      '"' => result = result + "\\\""
-      '\\' => result = result + "\\\\"
-      '\n' => result = result + "\\n"
-      '\r' => result = result + "\\r"
-      '\t' => result = result + "\\t"
-      _ => result = result + ch.to_string()
+  // Iterate over code points, never over UTF-16 code units: a surrogate pair
+  // such as an emoji occupies two units but one code point, so indexing with
+  // `s.length()` would step into the middle of the pair and panic.
+  for ch in s.to_array() {
+    let code = ch.to_int()
+    if ch == '"' {
+      result = result + "\\\""
+    } else if ch == '\\' {
+      result = result + "\\\\"
+    } else if ch == '\n' {
+      result = result + "\\n"
+    } else if ch == '\r' {
+      result = result + "\\r"
+    } else if ch == '\t' {
+      result = result + "\\t"
+    } else if code < 0x20 {
+      result = result +
+        "\\u00" +
+        hexdigits.get_char(code / 16).unwrap().to_string() +
+        hexdigits.get_char(code % 16).unwrap().to_string()
+    } else {
+      result = result + ch.to_string()
     }
   }
   result = result + "\""
@@ -80,13 +94,10 @@ fn try_parse_double(s : String) -> Double? {
   }
 }
 
-///| 将 4 位十六进制字符串转换为 Char，失败返回 None。
-
 ///|
-
-///|
-/// Convert a 4-digit hex string to Char, returning None on failure.
-fn hex4_to_char(s : String) -> Char? {
+/// 将 4 位十六进制字符串解析为码点数值，失败返回 None。
+/// Parse four hex digits into a code point value, or None on malformed input.
+fn hex4_to_code(s : String) -> Int32? {
   if s.length() != 4 {
     return None
   }
@@ -105,7 +116,7 @@ fn hex4_to_char(s : String) -> Char? {
     }
     code = code * 16 + digit
   }
-  code.to_char()
+  Some(code)
 }
 
 ///| 从 state 收集连续数字到字符串。
@@ -327,12 +338,77 @@ fn parse_string_body(state : @core.State) -> @core.ParseResult[String] {
             state.advance_one()
             let hex = state.slice(state.offset, state.offset + 4)
             state.advance_by(4)
-            match hex4_to_char(hex) {
-              Some(ch) => acc = acc + ch.to_string()
+            match hex4_to_code(hex) {
               None =>
                 return @core.Failure(
                   @core.ParseError::at(pos=state.pos, expected="4 hex digits"),
                 )
+              Some(code) =>
+                if code >= 0xD800 && code <= 0xDBFF {
+                  // High surrogate: JSON encodes astral code points as a pair
+                  // of \uXXXX escapes, so the next two characters must be the
+                  // low half of that pair.
+                  if state.peek() != Some('\\') {
+                    return @core.Failure(
+                      @core.ParseError::at(
+                        pos=state.pos,
+                        expected="low surrogate escape",
+                      ),
+                    )
+                  }
+                  state.advance_one()
+                  if state.peek() != Some('u') {
+                    return @core.Failure(
+                      @core.ParseError::at(
+                        pos=state.pos,
+                        expected="low surrogate escape",
+                      ),
+                    )
+                  }
+                  state.advance_one()
+                  let hex2 = state.slice(state.offset, state.offset + 4)
+                  state.advance_by(4)
+                  match hex4_to_code(hex2) {
+                    Some(lo) if lo >= 0xDC00 && lo <= 0xDFFF => {
+                      let cp = 0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00)
+                      match cp.to_char() {
+                        Some(ch) => acc = acc + ch.to_string()
+                        None =>
+                          return @core.Failure(
+                            @core.ParseError::at(
+                              pos=state.pos,
+                              expected="valid code point",
+                            ),
+                          )
+                      }
+                    }
+                    _ =>
+                      return @core.Failure(
+                        @core.ParseError::at(
+                          pos=state.pos,
+                          expected="low surrogate escape",
+                        ),
+                      )
+                  }
+                } else if code >= 0xDC00 && code <= 0xDFFF {
+                  return @core.Failure(
+                    @core.ParseError::at(
+                      pos=state.pos,
+                      expected="high surrogate before low surrogate",
+                    ),
+                  )
+                } else {
+                  match code.to_char() {
+                    Some(ch) => acc = acc + ch.to_string()
+                    None =>
+                      return @core.Failure(
+                        @core.ParseError::at(
+                          pos=state.pos,
+                          expected="valid code point",
+                        ),
+                      )
+                  }
+                }
             }
           }
           _ =>

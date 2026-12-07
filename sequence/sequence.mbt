@@ -147,6 +147,11 @@ fn[T] many_step(
   acc : Array[T],
 ) -> @core.ParseResult[Array[T]] {
   let before = state.offset
+  let before_pos : @core.Pos = {
+    line: state.pos.line,
+    column: state.pos.column,
+    offset: state.pos.offset,
+  }
   match (p.run)(state) {
     @core.Success(value, st) => {
       acc.push(value)
@@ -168,6 +173,9 @@ fn[T] many_step(
       if err.committed() {
         @core.Failure(err)
       } else {
+        // Stop without leaving a partially consumed attempt behind.
+        state.offset = before
+        state.pos = before_pos
         @core.Success(acc, state)
       }
   }
@@ -201,6 +209,11 @@ fn[T] many1_step(
   acc : Array[T],
 ) -> @core.ParseResult[Array[T]] {
   let before = state.offset
+  let before_pos : @core.Pos = {
+    line: state.pos.line,
+    column: state.pos.column,
+    offset: state.pos.offset,
+  }
   match (p.run)(state) {
     @core.Success(value, st) => {
       acc.push(value)
@@ -222,6 +235,8 @@ fn[T] many1_step(
       if err.committed() {
         @core.Failure(err)
       } else {
+        state.offset = before
+        state.pos = before_pos
         @core.Success(acc, state)
       }
   }
@@ -258,14 +273,28 @@ fn[T, S] sep_by_step(
   state : @core.State,
   acc : Array[T],
 ) -> @core.ParseResult[Array[T]] {
+  let saved_offset = state.offset
+  let saved_pos : @core.Pos = {
+    line: state.pos.line,
+    column: state.pos.column,
+    offset: state.pos.offset,
+  }
   match (sep.run)(state) {
-    @core.Failure(_) => @core.Success(acc, state)
+    @core.Failure(_) => {
+      state.offset = saved_offset
+      state.pos = saved_pos
+      @core.Success(acc, state)
+    }
     @core.Success(_, st_sep) =>
       match (p.run)(st_sep) {
         @core.Failure(err) =>
           if err.committed() {
             @core.Failure(err)
           } else {
+            // A dangling separator must not be consumed by `sep_by`; that is
+            // the difference between `sep_by` and `sep_end_by`.
+            state.offset = saved_offset
+            state.pos = saved_pos
             @core.Success(acc, state)
           }
         @core.Success(value, st_p) => {

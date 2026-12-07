@@ -223,18 +223,21 @@ test "json_stringify_roundtrip" {
 }
 
 ///|
-/// 测试 hex4_to_char 对有效输入的转换
-/// Test hex4_to_char conversion for valid input
-test "hex4_to_char_valid" {
-  assert_eq(hex4_to_char("0041"), Some('A'))
-  assert_eq(hex4_to_char("0030"), Some('0'))
-  assert_eq(hex4_to_char("0020"), Some(' '))
+/// 测试 hex4_to_code 对有效输入的转换
+/// Test hex4_to_code conversion for valid input
+test "hex4_to_code_valid" {
+  assert_eq(hex4_to_code("0041"), Some(0x41))
+  assert_eq(hex4_to_code("0030"), Some(0x30))
+  assert_eq(hex4_to_code("0020"), Some(0x20))
+  assert_eq(hex4_to_code("D83D"), Some(0xD83D))
+  assert_eq(hex4_to_code("10FF"), Some(0x10FF))
 }
 
 ///|
-/// 测试 hex4_to_char 对无效输入返回 None
-/// Test hex4_to_char returns None for invalid input
-test "hex4_to_char_invalid" {
-  assert_eq(hex4_to_char(""), None)
-  assert_eq(hex4_to_char("GGGG"), None)
+/// 测试 hex4_to_code 对无效输入返回 None
+/// Test hex4_to_code returns None for invalid input
+test "hex4_to_code_invalid" {
+  assert_eq(hex4_to_code(""), None)
+  assert_eq(hex4_to_code("GGGG"), None)
+  assert_eq(hex4_to_code("12"), None)
 }

@@ -1,0 +1,25 @@
+{
+  "schema": "flaky@1",
+  "target": "native",
+  "runs": 3,
+  "rounds": [
+    {
+      "round": 1,
+      "exit": 0,
+      "failures": []
+    },
+    {
+      "round": 2,
+      "exit": 0,
+      "failures": []
+    },
+    {
+      "round": 3,
+      "exit": 0,
+      "failures": []
+    }
+  ],
+  "flaky": [],
+  "consistent_failures": [],
+  "ok": true
+}

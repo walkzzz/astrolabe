@@ -1,6 +1,6 @@
 {
   "schema": "coverage-truth@1",
-  "updated": "2026-11-27",
+  "updated": "2026-12-07",
   "source": {
     "coverage": "node scripts/check_coverage.mjs --skip-test (moon coverage report -f full_summary)",
     "tests": "moon test --target all --warn-list +73 --deny-warn",
@@ -8,17 +8,23 @@
     "proof": "moon prove (Why3 + Z3)"
   },
   "tests": {
-    "per_backend": 239,
+    "per_backend": 305,
     "backends": 4,
-    "total": 956
+    "total": 1220
   },
   "coverage": {
-    "covered": 593,
-    "total": 637,
-    "percent": 93.1,
+    "covered": 608,
+    "total": 645,
+    "percent": 94.3,
     "threshold_core": 90,
     "threshold_library": 85,
-    "excluded": ["benchmarks", "examples", "cmd", "proof", "playground"]
+    "excluded": [
+      "benchmarks",
+      "examples",
+      "cmd",
+      "proof",
+      "playground"
+    ]
   },
   "mutation": {
     "killed": 12,
@@ -28,7 +34,13 @@
   "proof_goals": 7,
   "packages": {
     "functional": 5,
-    "names": ["astrolabe", "char", "core", "branch", "sequence"]
+    "names": [
+      "astrolabe",
+      "char",
+      "core",
+      "branch",
+      "sequence"
+    ]
   },
   "ci_jobs": 8
 }

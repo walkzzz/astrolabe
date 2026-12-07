@@ -1,14 +1,19 @@
 # AGENTS.md — walkzzz/astrolabe
 
-MoonBit 位置感知解析器组合子库（参考 OCaml Angstrom，MIT）。主模块 `moon.mod` v0.5.7（mooncakes 0.5.6 已发布 2026-11-24；0.5.7 已发布 2026-11-27）。
+MoonBit 位置感知解析器组合子库（参考 OCaml Angstrom，MIT）。主模块 `moon.mod` v0.6.0（mooncakes 0.5.6 已发布 2026-11-24；0.5.7 已发布 2026-11-27）。
 
 ## 构建与验证（完成标准）
 
 - `moon check --deny-warn --target all` — 零警告
-- `moon test --target all` — 239 测试 × 4 后端全绿（wasm / wasm-gc / js / native）
+- `moon test --target all` — 305 测试 × 4 后端全绿（wasm / wasm-gc / js / native）
 - `moon bench --target native benchmarks/` — 25+ 基准（含 stdlib JSON 对照）
 - `node scripts/check_coverage.mjs` — 覆盖率门槛（core ≥ 90%）
-- `node scripts/mutation_test.mjs` — 10 变异点全 KILLED
+- `node scripts/mutation_test.mjs` — 12 变异点全 KILLED（`SKIPPED` 也算失败）
+- `node scripts/metrics.mjs --check` — 缺陷台账：挂载率 100% / 逃逸率不升 / 0 blocker
+- `node scripts/check_diff_coverage.mjs` — 变更覆盖率 ≥ 80%（只测新增行，PR 硬门禁）
+- `node scripts/check_flaky.mjs --runs 3` — 三轮一致，排除不稳定用例
+- `node scripts/select_tests.mjs --run` — 按依赖方向选测（本地快速反馈）
+- `node scripts/check_release_ready.mjs` — 以上 + 版本/文档/页面一条命令汇总
 - `moon prove` — 7 goals proved（需 Z3；Windows 走 WSL）
 - 凡改动 MoonBit 代码，收尾必须回归以上项
 
@@ -20,6 +25,10 @@ MoonBit 位置感知解析器组合子库（参考 OCaml Angstrom，MIT）。主
 - `performance_report.md` — 基准报告（含 stdlib JSON 对照：官方快 10~31×，为内核优化量化基线）
 - `roadmap.md` — vNext 竞争力路线图（v0.4.0 错误聚合 ✅ / v0.5.0 ParserLike ✅ / v0.6.0 性能+基准 / v0.7.0 Playground）
 - `formal-spec.md` — 形式化验证规范（与 proof/proof.mbt 一一对应）
+- `testing-strategy.md` — 系统测试方案：不变量 I1–I7、缺陷矩阵 D1–D11、边界清单、验收标准
+- `test-control-system.md` — 测试工程控制论：标准/度量/门禁/反馈四环、G1–G14 门禁矩阵
+- `iteration-playbook.md` — 反馈驱动迭代：双引擎、六步闭环、RICE + 风险优先、复盘模板
+- `defects.json` / `metrics.json` / `diff-coverage.json` / `flaky.json` — 机读真值与度量快照
 
 ## 长流程任务协议（防跑偏 + 记锁回）
 

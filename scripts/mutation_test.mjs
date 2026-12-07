@@ -24,15 +24,15 @@ const MUTATIONS = [
   {
     id: 'M02',
     file: 'core/core.mbt',
-    old: 'offset >= self.input.length()',
-    new: 'offset > self.input.length()',
+    old: 'offset >= self.chars.length()',
+    new: 'offset > self.chars.length()',
     desc: 'EOF boundary loosened',
   },
   {
     id: 'M03',
     file: 'core/core.mbt',
-    old: 'input[ctx_start:ctx_end].to_owned()',
-    new: 'input[ctx_start:ctx_start].to_owned()',
+    old: 'String::from_array(chars[ctx_start:ctx_end])',
+    new: 'String::from_array(chars[ctx_start:ctx_start])',
     desc: 'error snippet window collapsed',
   },
   {
@@ -45,8 +45,8 @@ const MUTATIONS = [
   {
     id: 'M05',
     file: 'branch/branch.mbt',
-    old: '@core.Failure(_) => @core.Success((), state)',
-    new: '@core.Failure(_) => @core.Failure(@core.ParseError::at(pos=state.pos, expected="negated"))',
+    old: '      @core.Failure(_) => {\n        state.offset = saved_offset\n        state.pos = saved_pos\n        @core.Success((), state)\n      }',
+    new: '      @core.Failure(_) => @core.Failure(@core.ParseError::at(pos=state.pos, expected=label))',
     desc: 'not_followed_by success branch removed',
   },
   {
@@ -94,8 +94,8 @@ const MUTATIONS = [
   {
     id: 'M12',
     file: 'core/core.mbt',
-    old: '    Success(value, st) => Ok((value, input[st.offset:].to_owned()))',
-    new: '    Success(value, st) => Ok((value, input[0:].to_owned()))',
+    old: '    Success(value, st) => Ok((value, String::from_array(st.chars[st.offset:])))',
+    new: '    Success(value, st) => Ok((value, String::from_array(st.chars[0:])))',
     desc: 'parse_prefix tail slice starts at 0',
   },
 ];

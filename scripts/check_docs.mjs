@@ -113,6 +113,44 @@ const ASSERTIONS = [
       return { tests: a };
     },
   },
+  {
+    id: 'A8', desc: 'README mutation 徽章 == mutation_test.mjs 变异体数量（门禁资产防漂移）',
+    async run(root) {
+      const readme = await read('README.md', root);
+      const script = await read('scripts/mutation_test.mjs', root);
+      const raw = cap(/mutation-(\d+%2F\d+)%20KILLED/, readme, 'README.md', 'mutation badge').value;
+      const [killed, total] = raw.split('%2F').map(Number);
+      const cov = JSON.parse(await read('docs/coverage.json', root));
+      const n = (script.match(/^    id: 'M\d+'/gm) || []).length;
+      const truth = cov.mutation.total;
+      if (killed !== n || total !== n) throw new Error(`README mutation=${killed}/${total} != mutants=${n}`);
+      if (truth !== n) throw new Error(`coverage.json mutation.total=${truth} != mutants=${n}`);
+      return { mutants: n, badge: raw };
+    },
+  },
+  {
+    id: 'A9', desc: 'README 正文测试数 == docs/coverage.json 真值（防正文手抄漂移）',
+    async run(root) {
+      const readme = await read('README.md', root);
+      const cov = JSON.parse(await read('docs/coverage.json', root));
+      const expected = String(cov.tests.per_backend);
+      const prose = [...readme.matchAll(/(\d+) (?:项测试|tests)/g)].map((m) => m[1]);
+      const bad = prose.filter((v) => v !== expected);
+      if (!prose.length) throw new Error('README 正文未找到测试数声明');
+      if (bad.length) throw new Error(`README 正文测试数 ${[...new Set(bad)].join(',')} != ${expected}`);
+      return { tests: expected, occurrences: prose.length };
+    },
+  },
+  {
+    id: 'A10', desc: '新增质量脚本已接入 CI（metrics / diff coverage / flaky）',
+    async run(root) {
+      const ci = await read('.github/workflows/ci.yml', root);
+      const need = ['scripts/metrics.mjs', 'scripts/check_diff_coverage.mjs', 'scripts/check_flaky.mjs'];
+      const missing = need.filter((x) => !ci.includes(x));
+      if (missing.length) throw new Error(`CI 未引用: ${missing.join(', ')}`);
+      return { wired: need };
+    },
+  },
 ];
 
 // ---- 主流程 ----

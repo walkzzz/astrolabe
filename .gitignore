@@ -4,3 +4,7 @@ target/
 target
 .mooncakes/
 .moonagent/
+.cov/
+baseline/
+_cov.json
+bisect.coverage

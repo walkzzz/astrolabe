@@ -110,6 +110,8 @@ pub fn Pos::to_string(self : Pos) -> String noraise {
 #derive(Debug)
 pub(all) struct State {
   input : String
+  /// Cached code points of `input`; `offset` indexes this array.
+  chars : ReadOnlyArray[Char]
   mut offset : Int32
   mut pos : Pos
 }
@@ -124,7 +126,12 @@ pub extend State with @debug.Debug::{to_repr}
 ///|
 /// Create a fresh `State` positioned at the start of `input`.
 pub fn State::new(input : String) -> State noraise {
-  { input, offset: 0, pos: Pos::initial(), }
+  {
+    input,
+    chars: ReadOnlyArray::from_array(input.to_array()),
+    offset: 0,
+    pos: Pos::initial(),
+  }
 }
 
 ///| 从当前偏移到输入末尾的剩余字符数。
@@ -134,7 +141,7 @@ pub fn State::new(input : String) -> State noraise {
 ///|
 /// Number of characters remaining from the current offset to end-of-input.
 pub fn State::remaining(self : State) -> Int32 noraise {
-  self.input.length() - self.offset
+  self.chars.length() - self.offset
 }
 
 ///| 游标是否已到达或越过输入末尾。
@@ -144,7 +151,7 @@ pub fn State::remaining(self : State) -> Int32 noraise {
 ///|
 /// True when the cursor has reached or passed the end of input.
 pub fn State::is_eof(self : State) -> Bool noraise {
-  self.offset >= self.input.length()
+  self.offset >= self.chars.length()
 }
 
 ///| 查看游标下方的字符，不推进游标。
@@ -163,7 +170,7 @@ pub fn State::peek(self : State) -> Char? noraise {
   if self.is_eof() {
     None
   } else {
-    self.input.get_char(self.offset)
+    Some(self.chars[self.offset])
   }
 }
 
@@ -181,7 +188,7 @@ pub fn State::peek(self : State) -> Char? noraise {
 /// No-op when already at EOF.
 pub fn State::advance_one(self : State) -> Unit noraise {
   if !self.is_eof() {
-    let ch = self.input.get_char(self.offset).unwrap()
+    let ch = self.chars[self.offset]
     self.pos = self.pos.advance(ch)
     self.offset = self.offset + 1
   }
@@ -222,7 +229,10 @@ pub fn State::advance_by(self : State, n : Int32) -> Unit noraise {
 ///|
 /// Does not modify the cursor. Used internally to read matched input.
 pub fn State::slice(self : State, start : Int32, end : Int32) -> String noraise {
-  self.input[start:end].to_owned()
+  let total = self.chars.length()
+  let s = if start < 0 { 0 } else if start > total { total } else { start }
+  let e = if end < s { s } else if end > total { total } else { end }
+  String::from_array(self.chars[s:e])
 }
 
 ///| 解析错误 — 携带位置、期望词元和承诺状态。
@@ -472,16 +482,14 @@ pub fn ParseError::format_with_input(
   match self {
     ParseError(pos, _, _, _) => {
       let base = self.format()
+      let chars = input.to_array()
+      let total = chars.length()
       let offset = pos.offset
       let ctx_start = if offset > 20 { offset - 20 } else { 0 }
-      let ctx_end = if offset + 20 < input.length() {
-        offset + 20
-      } else {
-        input.length()
-      }
-      let snippet = input[ctx_start:ctx_end].to_owned()
+      let ctx_end = if offset + 20 < total { offset + 20 } else { total }
+      let snippet = String::from_array(chars[ctx_start:ctx_end])
       let prefix = if ctx_start > 0 { "..." } else { "" }
-      let suffix = if ctx_end < input.length() { "..." } else { "" }
+      let suffix = if ctx_end < total { "..." } else { "" }
       let caret_offset = offset - ctx_start + prefix.length()
       let caret = " ".repeat(caret_offset) + "^"
       "\{base}\n  \{prefix}\{snippet}\{suffix}\n  \{caret}"
@@ -678,7 +686,7 @@ pub fn[T] Parser::parse_prefix(
 ) -> Result[(T, String), ParseError] noraise {
   let state = State::new(input)
   match (self.run)(state) {
-    Success(value, st) => Ok((value, input[st.offset:].to_owned()))
+    Success(value, st) => Ok((value, String::from_array(st.chars[st.offset:])))
     Failure(err) => Err(err)
   }
 }

@@ -52,7 +52,7 @@ pub fn char(expected : Char) -> @core.Parser[Char] noraise {
 /// Fails with an uncommitted error otherwise.
 pub fn string(expected : String) -> @core.Parser[String] noraise {
   @core.Parser::of(fn(state) {
-    let len = expected.length()
+    let len = expected.char_length()
     if state.remaining() < len {
       @core.Failure(
         @core.ParseError::at(pos=state.pos, expected="\"\{expected}\""),
@@ -210,7 +210,12 @@ pub fn[T] peek(p : @core.Parser[T]) -> @core.Parser[T] noraise {
         state.pos = saved_pos
         @core.Success(value, state)
       }
-      @core.Failure(err) => @core.Failure(err)
+      @core.Failure(err) => {
+        // A failed lookahead must not leave the cursor advanced.
+        state.offset = saved_offset
+        state.pos = saved_pos
+        @core.Failure(err)
+      }
     }
   })
 }

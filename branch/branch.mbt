@@ -62,15 +62,33 @@ pub fn[T] alt(
   p2 : @core.Parser[T],
 ) -> @core.Parser[T] noraise {
   @core.Parser::of(fn(state) {
+    let saved_offset = state.offset
+    let saved_pos : @core.Pos = {
+      line: state.pos.line,
+      column: state.pos.column,
+      offset: state.pos.offset,
+    }
     match (p1.run)(state) {
       @core.Success(value, st) => @core.Success(value, st)
       @core.Failure(err) =>
         if err.committed() {
           @core.Failure(err)
         } else {
+          // Restore the cursor: a partially-consuming `p1` must not leak its
+          // progress into `p2`. Without this, alternatives silently accept
+          // input that starts later in the stream than the alternative entry
+          // point (see "nested branch ignores explicit truncation").
+          state.offset = saved_offset
+          state.pos = saved_pos
           match (p2.run)(state) {
             @core.Success(value, st) => @core.Success(value, st)
-            @core.Failure(err2) => @core.Failure(err.merge(err2))
+            @core.Failure(err2) => {
+              // Neither branch matched: leave the cursor where it started so
+              // the enclosing combinator sees a clean, unconsumed state.
+              state.offset = saved_offset
+              state.pos = saved_pos
+              @core.Failure(err.merge(err2))
+            }
           }
         }
     }
@@ -144,10 +162,26 @@ pub fn[T] not_followed_by(
   label~ : String = "not_followed_by",
 ) -> @core.Parser[Unit] noraise {
   @core.Parser::of(fn(state) {
+    let saved_offset = state.offset
+    let saved_pos : @core.Pos = {
+      line: state.pos.line,
+      column: state.pos.column,
+      offset: state.pos.offset,
+    }
+    // Negative lookahead must be side-effect free in both outcomes: restore the
+    // cursor no matter whether `p` matched, so callers never observe a cursor
+    // that moved through input the enclosing parser did not accept.
     match (p.run)(state) {
-      @core.Failure(_) => @core.Success((), state)
-      @core.Success(_, _) =>
+      @core.Failure(_) => {
+        state.offset = saved_offset
+        state.pos = saved_pos
+        @core.Success((), state)
+      }
+      @core.Success(_, _) => {
+        state.offset = saved_offset
+        state.pos = saved_pos
         @core.Failure(@core.ParseError::at(pos=state.pos, expected=label))
+      }
     }
   })
 }
@@ -233,9 +267,22 @@ pub fn[T] recover(
   fallback : (@core.ParseError) -> @core.Parser[T],
 ) -> @core.Parser[T] noraise {
   @core.Parser::of(fn(state) {
+    let saved_offset = state.offset
+    let saved_pos : @core.Pos = {
+      line: state.pos.line,
+      column: state.pos.column,
+      offset: state.pos.offset,
+    }
     match (p.run)(state) {
       @core.Success(value, st) => @core.Success(value, st)
-      @core.Failure(err) => (fallback(err).run)(state)
+      @core.Failure(err) => {
+        // "Recover on the original state" is literal: rewind before running
+        // the fallback, otherwise a partially consuming failure shifts the
+        // recovery point downstream.
+        state.offset = saved_offset
+        state.pos = saved_pos
+        (fallback(err).run)(state)
+      }
     }
   })
 }

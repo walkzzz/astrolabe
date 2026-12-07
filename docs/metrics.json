@@ -1,0 +1,38 @@
+{
+  "schema": "metrics@1",
+  "updated": "2026-12-07",
+  "quality": {
+    "tests": 305,
+    "backends": 4,
+    "total_tests": 1220,
+    "pass_rate": 100,
+    "coverage_percent": 94.3,
+    "coverage_covered": 608,
+    "coverage_total": 645,
+    "mutation": "12/12",
+    "proof_goals": 7
+  },
+  "defects": {
+    "total": 11,
+    "escaped": 7,
+    "open": 0,
+    "closed": 11,
+    "blocker_open": 0,
+    "density_per_kloc": 2.93,
+    "escape_rate_percent": 63.6,
+    "regression_attach_percent": 100,
+    "mttr_hours": 26.2
+  },
+  "size": {
+    "loc": 3751,
+    "kloc": 3.75
+  },
+  "thresholds": {
+    "escape_rate_max": null,
+    "regression_attach_min": 100,
+    "blocker_open_max": 0,
+    "mttr_hours_max": 72
+  },
+  "violations": [],
+  "ok": true
+}

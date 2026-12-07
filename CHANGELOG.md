@@ -2,6 +2,48 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-12-07
+
+黑客松验收驳回后的正确性修复版本。两条驳回意见（合法 Unicode 字面量崩溃、嵌套分支忽略显式截断）均已复现、修复并补上回归测试。
+
+### Fixed
+
+- **非 BMP 字符导致 panic（驳回意见 1）**：`State` 的 `offset` 以 code point 计，但 `length()` 返回 UTF-16 单元数，`advance_one` 在 `get_char(offset)` 返回 `None` 时 `unwrap` 崩溃。任何含 emoji / U+10000 以上字符的输入都会在同一次 `take` / `string` / `advance_by` 中触发。`State` 现缓存 `chars : ReadOnlyArray[Char]`，`remaining` / `is_eof` / `peek` / `advance_one` / `slice` / `parse_prefix` 全部统一到 code point 域。
+- **`string` 的长度口径**：改用 `char_length()` 计数，astral 字面量不再被当成两个字符。
+- **`alt` 不回滚（驳回意见 2）**：第一分支部分消耗后失败时，第二分支从脏位置继续，导致 `alt(count_min_max(2,3,'a'), 'b')` 在 `"ab"` 上错误成功。`alt` 现在保存并在两个失败分支都恢复 `offset` / `pos`。
+- **`not_followed_by` / `peek` 泄漏游标**：负向前瞻与正向 lookahead 在两种结果下都恢复游标。
+- **`recover` 未按文档回滚**：fallback 现在从原始状态开始执行。
+- **`many` / `many1` / `sep_by` 尾部污染**：最后一次未承诺失败不再留下部分消耗；`sep_by` 不再吞掉尾部分隔符（与 `sep_end_by` 的语义差异恢复）。
+- **JSON 代理对被拒（驳回意见 1 的另一半）**：新增 `hex4_to_code`，`\uD83D\uDE00` 这类合法代理对合成单个 code point；孤立代理与非法 hex 仍被拒绝。
+- **`JValue::stringify` 崩溃**：遍历 code point 而非 UTF-16 单元，含 emoji 的字符串不再 panic；同时补齐 C0 控制字符的 `\u00XX` 转义，输出保证是合法 JSON。
+
+### Added
+
+- `docs/testing-strategy.md`：系统测试方案，含核心不变量 I1–I7、缺陷-测试回归矩阵 D1–D11、边界清单与验收标准。
+- 5 个白盒测试文件、66 条新测试：
+  - `core/unicode_state_wbtest.mbt`（11）
+  - `char/unicode_char_wbtest.mbt`（12）
+  - `branch/state_semantics_wbtest.mbt`（18）
+  - `sequence/state_semantics_wbtest.mbt`（13）
+  - `examples/json/json_unicode_wbtest.mbt`（12）
+- 全 BMP `\uXXXX` 转义穷举测试（65536 个码点，跳过代理区），以及 64 个 emoji 的 `stringify` round-trip。
+- `docs/test-control-system.md`：测试工程控制论落地版——标准/度量/门禁/反馈四环、11 项度量定义与阈值、G1–G14 门禁矩阵、CI job 绑定表、缺陷五步闭环与 5 Why 复盘。
+- `docs/iteration-playbook.md`：反馈驱动的迭代手册——双引擎（用户反馈 × 测试反馈）、六步闭环、周节奏、RICE + 风险优先、计划/验收/复盘模板、本次验收失败的完整复盘。
+- `docs/defects.json`：11 条缺陷台账（D1–D11），字段含 severity/status/source/escaped/acceptance_ref/regression。
+- `scripts/metrics.mjs`：缺陷度量与门禁（回归挂载率 100%、逃逸率不高于上一轮、0 未关闭 blocker、MTTR ≤ 72h），产出 `docs/metrics.json`。
+- `scripts/check_diff_coverage.mjs`：变更覆盖率门禁（默认 80%），解析 `git diff` 新增行与 coveralls 行级命中，产出 `docs/diff-coverage.json`。
+- `scripts/check_flaky.mjs`：重复执行多轮、跨轮比对失败集合，识别不稳定用例，产出 `docs/flaky.json`。
+- `scripts/select_tests.mjs`：基于 `core ← char ← sequence ← branch ← 根包 ← examples` 的变更影响分析与选测（`--run` 直接执行）。
+- CI 新增三个 job：`defect-closure`（每次 push/PR）、`diff-coverage`（仅 PR）、`flaky`（每周六 + 手动）；`check_release_ready.mjs` 由 9 项扩到 12 项。
+- `check_docs.mjs` 由 7 条断言扩到 10 条：A8 变异体数量三处一致、A9 README 正文测试数 = 真值、A10 新质量脚本必须在 CI 中被引用。
+
+### Changed
+
+- **破坏性**：`State` 结构体新增 `chars` 字段。直接用结构体字面量构造 `State` 的代码需要改用 `State::new`。
+- 测试总数 239 → 305；覆盖率 93.1% → 94.3%（608/645）。
+- **行为变更**：`sep_by` 不再吞掉尾部分隔符。`parse_csv("a,")` 这类输入现在保留未消费的 `,`，`parse_full` 因此拒绝；需要容忍尾分隔符请改用 `sep_end_by`（两者语义差异见 `docs/testing-strategy.md` D8）。
+- `mutation_test.mjs` 的 4 条变异模式随实现同步更新（原先因代码改动而 `SKIPPED`），现 12/12 KILLED。
+
 ## [0.5.7] - 2026-11-27
 
 ### Fixed

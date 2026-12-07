@@ -77,6 +77,7 @@ pub fn Pos::to_string(Self) -> String
 #derive(@debug.Debug)
 pub(all) struct State {
   input : String
+  chars : ReadOnlyArray[Char]
   mut offset : Int32
   mut pos : Pos
 }

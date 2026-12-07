@@ -169,7 +169,8 @@ check('int rejects non-digit', JSON.parse(pg.parse_int('abc')).ok === false);
 
 const csv = JSON.parse(pg.parse_csv('alpha,beta_2,gamma-3'));
 check('csv parses items', csv.ok === true && csv.count === 3 && csv.items[1] === 'beta_2');
-check('csv accepts trailing comma', JSON.parse(pg.parse_csv('a,')).count === 1);
+// sep_by 不吞尾部分隔符（区别于 sep_end_by）：尾逗号留下未消费输入，parse_full 必须拒绝
+check('csv rejects trailing comma', JSON.parse(pg.parse_csv('a,')).ok === false);
 check('csv accepts empty input', JSON.parse(pg.parse_csv('')).count === 0);
 check('csv rejects double separator', JSON.parse(pg.parse_csv('a,,b')).ok === false);
 
