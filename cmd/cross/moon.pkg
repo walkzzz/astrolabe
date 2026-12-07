@@ -1,0 +1,5 @@
+import {
+  "walkzzz/astrolabe/examples/json",
+}
+
+pkgtype(kind: "executable")

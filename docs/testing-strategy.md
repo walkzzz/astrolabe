@@ -59,6 +59,14 @@
 | D19 | Header 值接受 C0 控制字符 | 字节模糊 | 同上 |
 | D20 | `parse_uri_string` 用前缀语义，尾部垃圾被忽略 | 字节模糊 + 人工复核 | 同上 |
 
+### 3.2 第三轮：由 oracle 加固发现的缺陷（D22–D24）
+
+| ID | 缺陷 | 发现方式 | 回归测试 |
+| --- | --- | --- | --- |
+| D22 | `Content-Length` 十进制累加在 `Int` 上回绕，`9999999999` 被算成 `1410065407`，报错类型也错 | framing 层边界用例 | `http_framing_wbtest.mbt` |
+| D23 | 无嵌套深度上限，2000 层数组直接打穿 wasm 栈 | 规模用例 | `json_scale_wbtest.mbt` |
+| D24 | chunked 解码对 `FFFFFFFF` 这类超大 chunk size 未先判溢出 | framing 层边界用例 | `http_framing_wbtest.mbt` |
+
 教训：覆盖率、变异、单元测试都在回答"代码有没有被执行/被断言"，**没有一个在回答"行为和外部世界是否一致"**。差分与模糊补的正是这一层。
 
 ## 4. 测试分层
@@ -72,6 +80,8 @@
 | L5 证明 | `proof/` | 关键组合子的形式化性质 | 存量 |
 | L6 变异/覆盖率 | `scripts/mutation_test.mjs`、`scripts/check_coverage.mjs` | 测试是否真的能杀死变异体 | 存量 |
 | L7 测试预言 | `examples/json/json_differential_wbtest.mbt`、`examples/http/http_bytefuzz_wbtest.mbt`、`combinator_laws_wbtest.mbt` | 与外部实现一致 / 随机字节不崩 / 代数律成立 | 新增 27 条 |
+| L8 协议状态机 | `examples/http/framing.mbt` + `http_framing_wbtest.mbt` | CL/TE 互斥、chunked 语法、字节级长度、非法 UTF-8 | 新增 9 条 |
+| L9 跨语言与规模 | `cmd/cross` + `scripts/cross_json_diff.mjs`、`cmd/scale` + `scripts/check_scale.mjs`、`json_scale_wbtest.mbt` | 语言外预言 / 线性增长 / 深嵌套与大输入 | 新增 4 条 + 2 脚本 |
 
 ## 5. 边界清单
 
@@ -106,7 +116,7 @@
 
 一次提交被视为"可验收"，必须同时满足：
 
-1. `moon test` 全绿（当前 372 条 / 四后端 1488 次执行），且测试数只增不减。
+1. `moon test` 全绿（当前 385 条 / 四后端 1540 次执行），且测试数只增不减。
 2. `moon check` 无 error、无 `unused_mut` / `unresolved_type_variable` 警告。
 3. `node scripts/check_coverage.mjs` 行覆盖率 = 100%（645/645，排除 `examples`/`playground`/`benchmarks`/`cmd`/`proof` 口径）；新增未覆盖行即红。
 4. `node scripts/mutation_test.mjs` 变异体全部被杀死。
@@ -116,7 +126,9 @@
 8. `node scripts/check_diff_coverage.mjs` 变更覆盖率 ≥ 80%（只算新增/修改行）。
 9. `node scripts/metrics.mjs --check` 回归挂载率 100%、无未关闭 blocker、逃逸率不高于上一轮快照。
 10. `node scripts/check_flaky.mjs --runs 3` 三轮全绿（同一用例不得时红时绿）。
-11. `node scripts/check_oracles.mjs`：5 个 oracle 在线，用例数不少于登记值，固定种子未变，参考实现仅在 `for "wbtest"` 作用域。
+11. `node scripts/check_oracles.mjs`：9 个 oracle 在线，用例数不少于登记值，固定种子未变，参考实现仅在 `for "wbtest"` 作用域。
+12. `node scripts/cross_json_diff.mjs`：380 条语料与语言外的 `JSON.parse` 判定与语义一致，无豁免条目。
+13. `node scripts/check_scale.mjs`：4× 输入耗时不超 8×（advisory，结果落 `docs/scale.json`）；超出只告警不阻断。
 
 ## 7. 运行方式
 
@@ -141,7 +153,9 @@ moon test -f "json-unicode*"
 node scripts/select_tests.mjs --run        # 按依赖方向只跑受影响的包
 node scripts/check_diff_coverage.mjs       # 变更行覆盖门禁（默认 80%）
 node scripts/check_flaky.mjs --runs 3      # 不稳用例检测
-node scripts/check_oracles.mjs             # 差分/模糊/代数律 oracle 在线性与种子
+node scripts/check_oracles.mjs             # 九类 oracle 在线性与固定种子
+node scripts/cross_json_diff.mjs           # 跨语言差分：380 条语料 vs Node JSON.parse
+node scripts/check_scale.mjs               # 复杂度 advisory（4× 输入 → 写 docs/scale.json）
 node scripts/mutation_test.mjs             # 变异门禁（16/16）
 node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸率
 ```
@@ -153,7 +167,7 @@ node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸�
 - **外部差分测试（已完成）**：`examples/json/json_differential_wbtest.mbt`
   - 参考实现：MoonBit 官方 `moonbitlang/core/json`，仅 `for "wbtest"` 作用域引入，不进生产依赖。
   - 三条断言：① 94 条固定语料 + 120 份单字符变异文档的接受/拒绝判定完全一致；② 参考实现序列化出的文本我们必须能解析出等价值；③ 我们序列化出的文本参考实现必须接受，且再回来值不变。
-  - 已知且接受的差异：重复键（我们保留全部键值对，参考实现用 Map 覆盖）、嵌套上限（参考实现默认 128，我们不设上限）。
+  - 已知且接受的差异：重复键（我们保留全部键值对，参考实现用 Map 覆盖）、嵌套上限（参考实现默认 128，我们显式 512）。
   - 实际战果：抓出 3 个「我们接受、参考实现拒绝」的真缺陷（`01`、`1.`、字符串内的裸 TAB），已修并补 `json_strict_wbtest.mbt`。
 - **字节级模糊（已完成）**：`examples/http/http_bytefuzz_wbtest.mbt`
   - 测试侧独立实现 UTF-8 编码与容错解码（非法/截断序列替换为 U+FFFD），在**字节**上做翻转/删除/插入，并对每个语料枚举**全部字节前缀**（模拟网络截断）。
@@ -163,7 +177,20 @@ node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸�
 - **文法级属性测试（已完成）**：`combinator_laws_wbtest.mbt`
   - 随机生成 60 个深度 ≤3 的组合子表达式（`char`/`any`/`seq`/`alt`/`many`/`not`/`attempt`），在 12 条输入上验证 9 条代数律：求值确定性、`alt` 首成功、`attempt` 可回溯、`alt` 结合律、`seq` 结合律、`many` 不动点、`not_followed_by` 补律且零消耗、`parse_full ⇒ parse_prefix` 余量为空、`recover` 仅在失败时接管。
   - 失败位置只比较「成功/失败 + 承诺」，因为错误位置按「最深推进」合成，不同结合顺序可以合法地不同（这是诊断信息，不是状态语义）。
-- **仍缺（明确登记，不算已完成）**：
-  - 与 `serde_json` / `JSON.parse` 的**跨语言**差分（当前参考实现仍在本语言生态内）。
-  - HTTP 报文的**状态机级**模糊（例如 chunked 编码、Content-Length 与实际 body 不一致）。
-  - 性能/复杂度上界（当前只验证正确性，不验证 O(n) 或内存上限）。
+- **跨语言差分（已完成）**：`scripts/cross_json_diff.mjs` + `cmd/cross/main.mbt`
+  - MoonBit 侧不读文件/标准输入，而是把「输入 hex / 判定 / 序列化 hex」按行打到 stdout；Node 侧解码后用**语言外**的 `JSON.parse` 对拍，彻底避开「同一个 parser 自己验证自己」。
+  - 语料：220 份结构生成文档（深度 ≤4，含中文、emoji、`\u` 转义、控制符转义、指数/小数、负零）+ 160 份单字符结构变异；固定种子 987654。
+  - 断言：① 接受/拒绝判定一致；② 双方都接受时，我们的 stringify 必须被 `JSON.parse` 接受且与 `JSON.parse(输入)` 深相等（数字容差 1e-9）；③ 语料规模下限（OK ≥200、ERR ≥100），防止发射器被悄悄削弱。
+  - 实测：380 条全部一致（OK 241 / ERR 139），无豁免名单。
+- **HTTP 状态机级模糊（已完成）**：`examples/http/framing.mbt` + `http_framing_wbtest.mbt`
+  - 新增 framing 层 `decode_body` / `decode_body_bytes`：`Transfer-Encoding` 与 `Content-Length` 互斥、CL 必须纯十进制且重复值一致、chunked 严格 `size[;ext]CRLF data CRLF`、终止块后不得有余字节、body 一律按**字节**计长、非法 UTF-8 明确报错。
+  - 8 条用例覆盖每条错误分支；另对 5 条 chunked 报文做 300 次字节翻转/删除/插入，断言确定性、不 panic、接受即自洽（body 字节数 ≤ 输入字节数）。
+  - 实际战果：抓出 1 个真缺陷——`Content-Length` 的十进制累加在 `Int` 上**回绕**，`9999999999` 被算成 `1410065407` 并报成「长度不匹配」而非「非法长度」；已改为逐位溢出检查。
+- **复杂度上界（已完成）**：`scripts/check_scale.mjs` + `cmd/scale/main.mbt` + `json_scale_wbtest.mbt`
+  - 计时放在 Node 侧：同总字节（8KiB×40 vs 32KiB×10），扣掉 `reps=0` 的进程基线，best-of-3；结果写 `docs/scale.json`。
+  - 实测：输入 ×4 → 单次解析耗时 ×4.09（阈值 8），线性证据成立；脚本是 advisory，避免机器抖动变成假红。
+  - 正确性侧另有 3 条硬用例：500 层嵌套往返、1 MiB 字符串、10 万元素数组。
+  - 实际战果：抓出 1 个真缺陷——2000 层嵌套会把 wasm 栈打穿（`RangeError`），说明**没有显式深度上限**；已加 `MAX_DEPTH = 512`，超限返回 `nesting depth limit`，并区分数组/对象两条递归路径。
+- **仍缺（如实登记）**：
+  - 跨语言差分目前只覆盖 JSON；HTTP 报文没有独立的第三方实现可对拍，只能靠 RFC 派生断言。
+  - `docs/scale.json` 是单机 advisory 记录，不是跨机器基准；内存峰值未采集。

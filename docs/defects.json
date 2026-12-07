@@ -316,6 +316,48 @@
       "regression": [
         "examples/http/http_strict_wbtest.mbt"
       ]
+    },
+    {
+      "id": "D22",
+      "title": "Content-Length 十进制累加在 Int 上回绕（9999999999 → 1410065407）",
+      "severity": "major",
+      "status": "closed",
+      "source": "oracle:framing",
+      "escaped": false,
+      "opened": "2026-12-07",
+      "closed": "2026-12-07",
+      "root_cause": "先累加后比较上限，Int 已溢出回绕；且错误类型变成 BodyLengthMismatch",
+      "regression": [
+        "examples/http/http_framing_wbtest.mbt"
+      ]
+    },
+    {
+      "id": "D23",
+      "title": "无嵌套深度上限，2000 层数组打穿 wasm 栈",
+      "severity": "major",
+      "status": "closed",
+      "source": "oracle:scale",
+      "escaped": false,
+      "opened": "2026-12-07",
+      "closed": "2026-12-07",
+      "root_cause": "value/array_/object_ 递归无深度参数，栈深度由输入决定",
+      "regression": [
+        "examples/json/json_scale_wbtest.mbt"
+      ]
+    },
+    {
+      "id": "D24",
+      "title": "chunked 未先判 chunk size 溢出（FFFFFFFF）",
+      "severity": "minor",
+      "status": "closed",
+      "source": "oracle:framing",
+      "escaped": false,
+      "opened": "2026-12-07",
+      "closed": "2026-12-07",
+      "root_cause": "十六进制累加得到负数后未检查，直接参与边界比较",
+      "regression": [
+        "examples/http/http_framing_wbtest.mbt"
+      ]
     }
   ]
 }

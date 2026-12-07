@@ -39,6 +39,38 @@
       "file": "examples/http/http_strict_wbtest.mbt",
       "tests": 7,
       "seeds": []
+    },
+    {
+      "id": "http-framing",
+      "file": "examples/http/http_framing_wbtest.mbt",
+      "tests": 9,
+      "seeds": [
+        20241207
+      ]
+    },
+    {
+      "id": "json-scale",
+      "file": "examples/json/json_scale_wbtest.mbt",
+      "tests": 4,
+      "seeds": []
+    },
+    {
+      "id": "cross-json",
+      "kind": "script",
+      "script": "scripts/cross_json_diff.mjs",
+      "driver": "cmd/cross/main.mbt",
+      "min_corpus": 380,
+      "seeds": [
+        987654
+      ],
+      "reference": "JSON.parse (Node)"
+    },
+    {
+      "id": "complexity-scale",
+      "kind": "script",
+      "script": "scripts/check_scale.mjs",
+      "driver": "cmd/scale/main.mbt",
+      "seeds": []
     }
   ]
 }

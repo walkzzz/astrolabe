@@ -87,14 +87,14 @@
 
 | 指标 | 定义 | 真值来源 | 当前值 | 阈值 |
 | --- | --- | --- | --- | --- |
-| 测试数 | 单后端用例数 × 后端数 | `docs/coverage.json` | 372 × 4 | 只增不减 |
+| 测试数 | 单后端用例数 × 后端数 | `docs/coverage.json` | 385 × 4 | 只增不减 |
 | 通过率 | 通过 / 总数 | `moon test` | 100% | = 100% |
 | 行覆盖率 | 可执行行覆盖比例 | `scripts/check_coverage.mjs` | 100% (645/645) | core = 100%，library = 100% |
 | **变更覆盖率** | 本次改动可执行行覆盖比例 | `scripts/check_diff_coverage.mjs` | 92.3% (72/78) | ≥ 80% |
 | 变异杀伤率 | 被杀死的变异体 / 总数 | `scripts/mutation_test.mjs` | 16/16 | 100%，`SKIPPED` 视为失败 |
 | 证明目标 | Why3 通过目标数 | `moon prove` | 7 | 不下降 |
-| 缺陷密度 | 缺陷数 / KLOC | `scripts/metrics.mjs` | 2.93 /KLOC | 观察项（趋势） |
-| 缺陷逃逸率 | 验收/发布后发现 / 全部 | `scripts/metrics.mjs` | 63.6%（历史累计） | 不高于上一轮 |
+| 缺陷密度 | 缺陷数 / KLOC | `scripts/metrics.mjs` | 6.13 /KLOC | 观察项（趋势） |
+| 缺陷逃逸率 | 验收/发布后发现 / 全部 | `scripts/metrics.mjs` | 29.2%（历史累计） | 不高于上一轮 |
 | 回归挂载率 | 关闭缺陷中挂回归测试的比例 | `scripts/metrics.mjs` | 100% | = 100% |
 | MTTR | 缺陷 opened→closed 平均小时 | `scripts/metrics.mjs` | 26.2h | ≤ 72h |
 | Flaky 率 | 跨轮次结果不一致的用例数 | `scripts/check_flaky.mjs` | 0 | = 0 |
@@ -131,7 +131,9 @@
 | G12 | 缺陷台账 | `node scripts/metrics.mjs --check` | 挂载率 100%、逃逸率不升、0 blocker | 每次 push/PR | 阻断 |
 | G13 | Flaky | `node scripts/check_flaky.mjs` | 0 不一致 | 夜间 | 建 issue + 阻断发布 |
 | G14 | 一键汇总 | `node scripts/check_release_ready.mjs` | 全 PASS | 发布前 | 阻断发布 |
-| G15 | 测试预言 | `node scripts/check_oracles.mjs` | 5 个 oracle 在线、种子未变、参考实现仅 test 作用域 | 每次 push/PR | 阻断 |
+| G15 | 测试预言 | `node scripts/check_oracles.mjs` | 9 个 oracle 在线、种子未变、参考实现仅 test 作用域 | 每次 push/PR | 阻断 |
+| G16 | 跨语言差分 | `node scripts/cross_json_diff.mjs` | 380 条语料与 Node `JSON.parse` 判定+语义一致 | 每次 push/PR | 阻断 |
+| G17 | 复杂度 | `node scripts/check_scale.mjs` | 4× 输入耗时不超 8×，写 `docs/scale.json` | 每次 push/PR | advisory |
 
 ### 4.2 渐进收紧原则
 
@@ -168,7 +170,7 @@
 - **存在性 + 规模**：`docs/oracles.json` 登记每个文件的用例数下限，少于登记值即红。
 - **可复现性**：固定种子必须仍在源码里，换种子必须在同一提交里更新台账。
 - **依赖作用域**：参考实现 `moonbitlang/core/json` 必须位于 `for "wbtest"`，且 `@corejson` 不得出现在任何非测试文件。
-- **文档真实性**：`docs/testing-strategy.md` 必须把三类 oracle 标为"已完成"；退回"仍缺"即红。
+- **文档真实性**：`docs/testing-strategy.md` 必须把六类 oracle 标为"已完成"；退回"仍缺"即红。
 
 本轮 9 条缺陷（D12–D20）全部由这些 oracle 在发布前发现，验证了"预言不是装饰"。
 
@@ -187,7 +189,7 @@
 | `prove` | push / PR | G8 | Why3 + Z3 |
 | `examples` | push / PR | — | 可执行示例冒烟（calc / uri / csv_header） |
 | `mutation` | 手动 | G7 | 逐条注入缺陷，防止"测试变绿但没变强" |
-| 发布前 | 本地 | G14 | `check_release_ready.mjs` 一条命令汇总 12 项 |
+| 发布前 | 本地 | G14 | `check_release_ready.mjs` 一条命令汇总 15 项 |
 
 设计取舍：
 

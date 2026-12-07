@@ -2,9 +2,9 @@
   "schema": "metrics@1",
   "updated": "2026-12-07",
   "quality": {
-    "tests": 372,
+    "tests": 385,
     "backends": 4,
-    "total_tests": 1488,
+    "total_tests": 1540,
     "pass_rate": 100,
     "coverage_percent": 100,
     "coverage_covered": 645,
@@ -13,22 +13,22 @@
     "proof_goals": 7
   },
   "defects": {
-    "total": 21,
+    "total": 24,
     "escaped": 7,
     "open": 0,
-    "closed": 21,
+    "closed": 24,
     "blocker_open": 0,
-    "density_per_kloc": 5.4,
-    "escape_rate_percent": 33.3,
+    "density_per_kloc": 6.13,
+    "escape_rate_percent": 29.2,
     "regression_attach_percent": 100,
-    "mttr_hours": 13.7
+    "mttr_hours": 12
   },
   "size": {
-    "loc": 3886,
-    "kloc": 3.89
+    "loc": 3913,
+    "kloc": 3.91
   },
   "thresholds": {
-    "escape_rate_max": 35,
+    "escape_rate_max": 33.3,
     "regression_attach_min": 100,
     "blocker_open_max": 0,
     "mttr_hours_max": 72

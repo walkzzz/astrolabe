@@ -7,6 +7,10 @@ import {
 }
 
 // Values
+pub fn decode_body(Array[Header], String) -> Result[String, FramingError]
+
+pub fn decode_body_bytes(Array[Header], Bytes) -> Result[String, FramingError]
+
 pub fn parse_header() -> @core.Parser[Header]
 
 pub fn parse_headers() -> @core.Parser[Array[Header]]
@@ -24,6 +28,17 @@ pub fn parse_uri_string(String) -> Result[Uri, @core.ParseError]
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub enum FramingError {
+  ConflictingFraming
+  UnsupportedTransferEncoding(String)
+  InvalidContentLength(String)
+  BodyLengthMismatch(expected~ : Int32, actual~ : Int32)
+  UnexpectedBody(actual~ : Int32)
+  BadChunk(reason~ : String)
+  BadUtf8
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Header {
   name : String

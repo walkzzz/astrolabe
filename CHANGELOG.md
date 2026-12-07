@@ -27,6 +27,20 @@ All notable changes to this project will be documented in this file.
 - **`parse_uri_string` 使用前缀语义**（D20）：`"https://a.com junk"` 此前返回 Ok。便捷函数改为 `parse_full`，校验语义才成立。
 - **Header 冒号后强制单空格**（D21）：RFC 7230 允许零个或多个 OWS，`Host:x` 是合法请求，此前被拒。现在接受 `Host:x`、`Host:  x`、`Host:\tx` 与空值。
 
+### Fixed（第三轮：oracle 加固）
+
+- **`Content-Length` 溢出回绕**（D22）：十进制累加在 `Int` 上溢出，`9999999999` 被算成 `1410065407`，还会报成「长度不匹配」。改为逐位溢出检查，返回 `InvalidContentLength`。
+- **chunked 尺寸未判溢出**（D24）：`FFFFFFFF` 先累加成负数再参与比较。现在先判负，报 `chunk size overflow`。
+- **无嵌套深度上限**（D23）：2000 层数组会把 wasm 栈打穿（`RangeError`）。新增 `MAX_DEPTH = 512`，数组与对象两条递归路径都显式返回 `nesting depth limit`。
+
+### Added（第三轮：oracle 加固）
+
+- **`examples/http/framing.mbt`**：HTTP/1.1 报文边界层 `decode_body` / `decode_body_bytes`——`Transfer-Encoding` 与 `Content-Length` 互斥、CL 纯十进制且重复值一致、chunked 严格语法、终止块后不得有余字节、长度按 UTF-8 **字节**计、非法 UTF-8 明确报错。
+- **跨语言差分**：`cmd/cross` 把「输入 / 判定 / 序列化」以 hex 打到 stdout，`scripts/cross_json_diff.mjs` 用 Node 的 `JSON.parse` 对拍 380 条语料（OK 241 / ERR 139），断言判定一致 + 语义深相等。
+- **复杂度基准**：`cmd/scale` + `scripts/check_scale.mjs`，同总字节下 8KiB vs 32KiB，实测输入 ×4 → 耗时 ×4.09（阈值 8），结果落 `docs/scale.json`；advisory，不阻断。
+- **规模正确性**：`examples/json/json_scale_wbtest.mbt`（500 层嵌套往返、1 MiB 字符串、10 万元素数组、深度超限报错）。
+- 测试 372 → **385**（四后端 1540 次执行）；oracle 台账 5 → 9 条（新增 framing / 规模 / 跨语言 / 复杂度）；缺陷台账 21 → 24 条。
+
 ### Added
 
 - `docs/testing-strategy.md`：系统测试方案，含核心不变量 I1–I7、缺陷-测试回归矩阵 D1–D11、边界清单与验收标准。

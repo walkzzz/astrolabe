@@ -32,6 +32,35 @@ const spec = JSON.parse(read('docs/oracles.json'));
 if (spec.schema !== 'oracles@1') fail(`docs/oracles.json schema 必须是 oracles@1，实际 ${spec.schema}`);
 
 for (const oracle of spec.oracles) {
+  if (oracle.kind === 'script') {
+    if (!existsSync(join(root, oracle.script))) {
+      fail(`${oracle.id}: 缺少脚本 ${oracle.script}`);
+      continue;
+    }
+    if (!existsSync(join(root, oracle.driver))) {
+      fail(`${oracle.id}: 缺少驱动器 ${oracle.driver}`);
+      continue;
+    }
+    const dsrc = read(oracle.driver);
+    for (const seed of oracle.seeds ?? []) {
+      if (!dsrc.includes(String(seed))) {
+        fail(`${oracle.id}: 固定种子 ${seed} 不在 ${oracle.driver}`);
+      }
+    }
+    const ssrc = read(oracle.script);
+    if (oracle.id === 'cross-json') {
+      if (!ssrc.includes('JSON.parse')) fail('cross-json: 脚本必须用 JSON.parse 做外部预言');
+      if (!ssrc.includes('deepEqual')) fail('cross-json: 脚本缺少语义比较');
+      if (!dsrc.includes(`${oracle.min_corpus}`) && !ssrc.includes(`${oracle.min_corpus}`)) {
+        fail(`cross-json: 语料规模 ${oracle.min_corpus} 未登记`);
+      }
+    }
+    if (oracle.id === 'complexity-scale') {
+      if (!existsSync(join(root, 'docs/scale.json'))) fail('complexity-scale: 缺少 docs/scale.json');
+    }
+    notes.push(`${oracle.id}: script`);
+    continue;
+  }
   const path = join(root, oracle.file);
   if (!existsSync(path)) {
     fail(`${oracle.id}: 缺少文件 ${oracle.file}`);
@@ -80,6 +109,9 @@ for (const marker of [
   '外部差分测试（已完成）',
   '字节级模糊（已完成）',
   '文法级属性测试（已完成）',
+  '跨语言差分（已完成）',
+  'HTTP 状态机级模糊（已完成）',
+  '复杂度上界（已完成）',
 ]) {
   if (!strategy.includes(marker)) fail(`docs/testing-strategy.md 缺少标记「${marker}」`);
 }

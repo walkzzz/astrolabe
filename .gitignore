@@ -8,3 +8,4 @@ target
 baseline/
 _cov.json
 bisect.coverage
+coveralls.json

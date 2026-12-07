@@ -2,24 +2,16 @@
   "schema": "diff-coverage@1",
   "base": "origin/main",
   "threshold": 80,
-  "diff_coverage": 93.6,
-  "covered": 44,
-  "executable": 47,
+  "diff_coverage": 92.3,
+  "covered": 12,
+  "executable": 13,
   "files": [
     {
-      "file": "examples/http/http.mbt",
-      "changed": 139,
-      "executable": 37,
-      "hit": 37,
-      "percent": 100,
-      "note": ""
-    },
-    {
       "file": "examples/json/json.mbt",
-      "changed": 24,
-      "executable": 10,
-      "hit": 7,
-      "percent": 70,
+      "changed": 40,
+      "executable": 13,
+      "hit": 12,
+      "percent": 92.3,
       "note": ""
     }
   ],

@@ -120,7 +120,7 @@ test "json_string_unicode_escape" {
 /// Test JSON empty array parsing
 test "json_array_empty" {
   let state = @core.State::new("[]")
-  match (array_().run)(state) {
+  match (array_(0).run)(state) {
     @core.Success(JArr(arr), _) => assert_eq(arr.length(), 0)
     _ => assert_true(false, msg="expected empty array")
   }
@@ -131,7 +131,7 @@ test "json_array_empty" {
 /// Test JSON array with values parsing
 test "json_array_values" {
   let state = @core.State::new("[1, 2, 3]")
-  match (array_().run)(state) {
+  match (array_(0).run)(state) {
     @core.Success(JArr(arr), _) => assert_eq(arr.length(), 3)
     _ => assert_true(false, msg="expected array of 3")
   }
@@ -142,7 +142,7 @@ test "json_array_values" {
 /// Test JSON empty object parsing
 test "json_object_empty" {
   let state = @core.State::new("{}")
-  match (object_().run)(state) {
+  match (object_(0).run)(state) {
     @core.Success(JObj(pairs), _) => assert_eq(pairs.length(), 0)
     _ => assert_true(false, msg="expected empty object")
   }
@@ -153,7 +153,7 @@ test "json_object_empty" {
 /// Test JSON object with key-value pairs parsing
 test "json_object_pairs" {
   let state = @core.State::new("{\"a\":1,\"b\":2}")
-  match (object_().run)(state) {
+  match (object_(0).run)(state) {
     @core.Success(JObj(pairs), _) => {
       assert_eq(pairs.length(), 2)
       assert_eq(pairs[0].0, "a")

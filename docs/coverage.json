@@ -8,9 +8,9 @@
     "proof": "moon prove (Why3 + Z3)"
   },
   "tests": {
-    "per_backend": 372,
+    "per_backend": 385,
     "backends": 4,
-    "total": 1488
+    "total": 1540
   },
   "coverage": {
     "covered": 645,

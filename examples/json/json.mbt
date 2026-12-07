@@ -456,8 +456,25 @@ fn parse_string_body(state : @core.State) -> @core.ParseResult[String] {
 
 ///|
 /// Parse any JSON value.
+pub const MAX_DEPTH : Int32 = 512
+
+///|
+/// 解析任意 JSON 值（顶层，深度 0）。
 pub fn value() -> @core.Parser[JValue] noraise {
-  @branch.choice([null_(), bool_(), number(), string_(), array_(), object_()])
+  value_at(0)
+}
+
+///|
+/// 带嵌套深度的值解析：超过 `MAX_DEPTH` 时明确报错，而不是把栈打穿。
+fn value_at(depth : Int32) -> @core.Parser[JValue] noraise {
+  @branch.choice([
+    null_(),
+    bool_(),
+    number(),
+    string_(),
+    array_(depth),
+    object_(depth),
+  ])
 }
 
 ///| 解析 JSON 数组：`[value, value, ...]`
@@ -466,10 +483,15 @@ pub fn value() -> @core.Parser[JValue] noraise {
 
 ///|
 /// Parse a JSON array: `[value, value, ...]`
-fn array_() -> @core.Parser[JValue] {
+fn array_(depth : Int32) -> @core.Parser[JValue] {
   @core.Parser::of(fn(state) {
     match state.peek() {
       Some('[') => {
+        if depth >= MAX_DEPTH {
+          return @core.Failure(
+            @core.ParseError::at(pos=state.pos, expected="nesting depth limit"),
+          )
+        }
         state.advance_one()
         ignore((ws().run)(state))
         match state.peek() {
@@ -478,10 +500,10 @@ fn array_() -> @core.Parser[JValue] {
             @core.Success(JArr([]), state)
           }
           _ =>
-            match (value().run)(state) {
+            match (value_at(depth + 1).run)(state) {
               @core.Failure(err) => @core.Failure(err)
               @core.Success(first, st1) =>
-                match parse_array_tail(st1, [first]) {
+                match parse_array_tail(st1, [first], depth) {
                   @core.Failure(err) => @core.Failure(err)
                   @core.Success(items, st2) => @core.Success(JArr(items), st2)
                 }
@@ -505,6 +527,7 @@ fn array_() -> @core.Parser[JValue] {
 fn parse_array_tail(
   state : @core.State,
   acc : Array[JValue],
+  depth : Int32,
 ) -> @core.ParseResult[Array[JValue]] {
   let items = acc
   let mut current = state
@@ -514,7 +537,7 @@ fn parse_array_tail(
       Some(',') => {
         current.advance_one()
         ignore((ws().run)(current))
-        match (value().run)(current) {
+        match (value_at(depth + 1).run)(current) {
           @core.Failure(err) => return @core.Failure(err)
           @core.Success(v, st) => {
             items.push(v)
@@ -541,10 +564,15 @@ fn parse_array_tail(
 
 ///|
 /// Parse a JSON object: `{"key": value, ...}`
-fn object_() -> @core.Parser[JValue] {
+fn object_(depth : Int32) -> @core.Parser[JValue] {
   @core.Parser::of(fn(state) {
     match state.peek() {
       Some('{') => {
+        if depth >= MAX_DEPTH {
+          return @core.Failure(
+            @core.ParseError::at(pos=state.pos, expected="nesting depth limit"),
+          )
+        }
         state.advance_one()
         ignore((ws().run)(state))
         match state.peek() {
@@ -553,10 +581,10 @@ fn object_() -> @core.Parser[JValue] {
             @core.Success(JObj([]), state)
           }
           _ =>
-            match (pair_().run)(state) {
+            match (pair_(depth + 1).run)(state) {
               @core.Failure(err) => @core.Failure(err)
               @core.Success(p, st1) =>
-                match parse_object_tail(st1, [p]) {
+                match parse_object_tail(st1, [p], depth) {
                   @core.Failure(err) => @core.Failure(err)
                   @core.Success(pairs, st2) => @core.Success(JObj(pairs), st2)
                 }
@@ -580,6 +608,7 @@ fn object_() -> @core.Parser[JValue] {
 fn parse_object_tail(
   state : @core.State,
   acc : Array[(String, JValue)],
+  depth : Int32,
 ) -> @core.ParseResult[Array[(String, JValue)]] {
   let pairs = acc
   let mut current = state
@@ -589,7 +618,7 @@ fn parse_object_tail(
       Some(',') => {
         current.advance_one()
         ignore((ws().run)(current))
-        match (pair_().run)(current) {
+        match (pair_(depth + 1).run)(current) {
           @core.Failure(err) => return @core.Failure(err)
           @core.Success(p, st) => {
             pairs.push(p)
@@ -616,7 +645,7 @@ fn parse_object_tail(
 
 ///|
 /// Parse a key-value pair: `"key": value`
-fn pair_() -> @core.Parser[(String, JValue)] {
+fn pair_(depth : Int32) -> @core.Parser[(String, JValue)] {
   @core.Parser::of(fn(state) {
     match (string_().run)(state) {
       @core.Failure(err) => @core.Failure(err)
@@ -626,7 +655,7 @@ fn pair_() -> @core.Parser[(String, JValue)] {
           Some(':') => {
             st1.advance_one()
             ignore((ws().run)(st1))
-            match (value().run)(st1) {
+            match (value_at(depth).run)(st1) {
               @core.Failure(err) => @core.Failure(err)
               @core.Success(val_, st2) => @core.Success((key, val_), st2)
             }

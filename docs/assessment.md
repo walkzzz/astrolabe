@@ -12,7 +12,7 @@ Astrolabe 是 MoonBit 生态**位置感知解析器组合子库**（参考 OCaml
 
 | 指标 | 实测值 | 复现命令 |
 | --- | --- | --- |
-| 测试 | **372 / 372 × 4 后端**（wasm / wasm-gc / js / native） | `moon test --target all` |
+| 测试 | **385 / 385 × 4 后端**（wasm / wasm-gc / js / native） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 覆盖率（库口径） | **100%（645/645）** | `node scripts/check_coverage.mjs` |
 | 覆盖率（含示例/基准） | 1100/1590（69.2%） | `moon coverage report -f full_summary` |
@@ -22,7 +22,7 @@ Astrolabe 是 MoonBit 生态**位置感知解析器组合子库**（参考 OCaml
 | 示例 | 7 个（calc / uri / csv_header 可执行；ext / ini / json / http 为库/测试示例） | `moon run examples/calc` |
 | 版本 | `moon.mod` **0.5.7**（已发布 2026-11-27）；mooncakes 0.5.6 已发布（2026-11-24） | `node scripts/check_version.mjs` |
 
-**主风险已从"文档与代码不一致"转为"发布节奏"**：数字漂移（178/190/200）已在本轮统一为 372，并加入 `check_docs.mjs` 断言与 `check_coverage.mjs` 门槛，防再次漂移。
+**主风险已从"文档与代码不一致"转为"发布节奏"**：数字漂移（178/190/200）已在本轮统一为 385，并加入 `check_docs.mjs` 断言与 `check_coverage.mjs` 门槛，防再次漂移。
 
 ---
 
@@ -53,7 +53,7 @@ Astrolabe 是 MoonBit 生态**位置感知解析器组合子库**（参考 OCaml
 
 ```text
 moon check --deny-warn --target all   ✅ 零警告
-moon test --target all                ✅ 372 × 4 后端
+moon test --target all                ✅ 385 × 4 后端
 moon test --enable-coverage ...       ✅ core 645/645 = 100%
 moon prove（WSL + Z3）                ✅ 7 goals proved
 moon bench --target native benchmarks/ ✅ 25 项
@@ -72,7 +72,7 @@ node scripts/mutation_test.mjs        ✅ 10 变异点（KILLED 见运行输出�
 
 | # | 项 | 修复前 | 修复后 |
 | --- | --- | --- | --- |
-| 1 | 测试数 | 178 / 190 / 200 三种说法 | **372 × 4**（README / AGENTS / assessment 一致） |
+| 1 | 测试数 | 178 / 190 / 200 三种说法 | **385 × 4**（README / AGENTS / assessment 一致） |
 | 2 | 覆盖率 | 无口径、只打印前 5 行 | **core 100%（645/645）** + 硬门槛脚本 |
 | 3 | 形式化 | 文档写 8 goals | **7 goals proved**（与 proof.mbt 一致） |
 | 4 | 变异 | 无 | 10 变异点脚本 + CI 手动 job |
@@ -110,13 +110,16 @@ Astrolabe 定位：**位置感知（line:column:offset）+ 显式 commit/alt 回
 | 检查点 | 判据 | 状态 | evidence |
 | --- | --- | :---: | --- |
 | check 零警告 | `moon check --deny-warn --target all` | ✅ | 本机实测 |
-| 测试全绿 | 372 × 4 | ✅ | `moon test --target all` |
+| 测试全绿 | 385 × 4 | ✅ | `moon test --target all` |
 | 覆盖率门槛 | core = 100% | ✅ | `node scripts/check_coverage.mjs`（100%） |
 | 形式化 | 7 goals | ✅ | `moon prove`（WSL + Z3） |
 | 变异 | 16 点全 KILLED | ✅ | `node scripts/mutation_test.mjs`（2026-12-07 实测 16/16） |
 | 基准 | 25+ | ✅ | `moon bench --target native benchmarks/` |
 | `.mbti` 契约 | 无漂移 | ✅ | `moon info && git diff --exit-code` |
 | 文档一致性 | 版本/测试数/死链 | ✅ | `node scripts/check_docs.mjs` |
+| 跨语言差分 | 380 条语料 vs `JSON.parse` | ✅ | `node scripts/cross_json_diff.mjs`（OK 241 / ERR 139） |
+| 协议状态机 | CL/TE 互斥 + chunked 严格语法 | ✅ | `http_framing_wbtest.mbt`（9 条） |
+| 复杂度 | 4× 输入 → 4.09× 耗时 | ✅ | `node scripts/check_scale.mjs` → `docs/scale.json` |
 | 示例可运行 | calc / uri / csv_header | ✅ | `moon run examples/<name>` |
 | mooncakes 发布 | 0.5.6 已发布（2026-11-24）；0.5.7 已发布（2026-11-27） | ✅ | mooncakes.io |
 
