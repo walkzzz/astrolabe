@@ -142,10 +142,15 @@ const ASSERTIONS = [
     },
   },
   {
-    id: 'A10', desc: '新增质量脚本已接入 CI（metrics / diff coverage / flaky）',
+    id: 'A10', desc: '新增质量脚本已接入 CI（metrics / diff coverage / flaky / oracles）',
     async run(root) {
       const ci = await read('.github/workflows/ci.yml', root);
-      const need = ['scripts/metrics.mjs', 'scripts/check_diff_coverage.mjs', 'scripts/check_flaky.mjs'];
+      const need = [
+        'scripts/metrics.mjs',
+        'scripts/check_diff_coverage.mjs',
+        'scripts/check_flaky.mjs',
+        'scripts/check_oracles.mjs',
+      ];
       const missing = need.filter((x) => !ci.includes(x));
       if (missing.length) throw new Error(`CI 未引用: ${missing.join(', ')}`);
       return { wired: need };

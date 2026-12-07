@@ -11,7 +11,7 @@ _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Ang
 [![mooncakes.io](https://img.shields.io/badge/mooncakes-0.6.0-orange?style=flat-square)](https://mooncakes.io/package/walkzzz/astrolabe)
 [![CI](https://github.com/walkzzz/astrolabe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/walkzzz/astrolabe/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-345%20%C3%97%204%20backends-green?style=flat-square)]()
+[![tests](https://img.shields.io/badge/tests-372%20%C3%97%204%20backends-green?style=flat-square)]()
 [![coverage](https://img.shields.io/badge/coverage-100%25%20(core)-brightgreen?style=flat-square)](docs/assessment.md)
 [![mutation](https://img.shields.io/badge/mutation-16%2F16%20KILLED-brightgreen?style=flat-square)](scripts/mutation_test.mjs)
 [![formal](https://img.shields.io/badge/formal-7%20goals%20proved-brightgreen?style=flat-square)](docs/formal-spec.md)
@@ -42,7 +42,7 @@ _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Ang
 - 🎯 **精确错误报告** — 字符级位置 + 输入上下文片段
 - 📦 **JSON/HTTP 解析器** — 开箱即用的格式解析子包
 - 🔬 **Z3 形式化验证** — 核心 commit/alt 语义已机械化证明
-- ✅ **4 后端全通** — wasm / wasm-gc / js / native 均通过 345 项测试，`moon check --deny-warn --target all` 零警告
+- ✅ **4 后端全通** — wasm / wasm-gc / js / native 均通过 372 项测试，`moon check --deny-warn --target all` 零警告
 - 🌐 **双语文档** — 所有公共 API 均有中英双语 `///` 注释
 
 ## 🌐 在线演示（GitHub Pages）
@@ -50,6 +50,15 @@ _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Ang
 **<https://walkzzz.github.io/astrolabe/>** —— 单字符/字面量/字符范围、标识符、整数与 CSV 行解析，
 `parse` / `parse_prefix` / `parse_full` 三入口对比，错误上下文片段（caret），`commit` vs `alt` 回溯对比，
 逐字符位置追踪；全部由编译到 JavaScript 的同一份 MoonBit 实现实时完成（`playground/` 11 个导出，`docs/` 页面）。
+
+## 🧪 质量与测试预言
+
+- 372 项测试 × 4 后端（1488 次执行）；库行覆盖率 **100%（645/645）**；变异 **16/16 KILLED**。
+- 三类 oracle，固定种子、可复现，由 `scripts/check_oracles.mjs` 钉死（删掉或削弱即红）：
+  - **差分**：与 MoonBit 官方 `moonbitlang/core/json` 对拍接受/拒绝、语义等价与双向 round-trip；
+  - **字节级模糊**：URI / HTTP 在真实字节上翻转、删除、插入，枚举全部字节前缀，并覆盖非法 UTF-8；
+  - **代数律**：随机生成组合子表达式，验证 `alt`/`seq` 结合律、`many` 不动点、`not_followed_by` 补律等 9 条。
+- 缺陷台账 20 条（逃逸 7、挂载率 100%）。方法与阈值见 [docs/testing-strategy.md](docs/testing-strategy.md)、[docs/test-control-system.md](docs/test-control-system.md)。
 
 ## 🚀 快速开始
 
@@ -373,7 +382,7 @@ astrolabe/
 - 🎯 **Precise errors** — Character-level position + input context snippets
 - 📦 **JSON/HTTP parsers** — Ready-to-use format parsing subpackages
 - 🔬 **Z3 formal verification** — Core commit/alt semantics mechanically proved
-- ✅ **4 backends pass** — wasm / wasm-gc / js / native all pass 345 tests, `moon check --deny-warn --target all` with zero warnings
+- ✅ **4 backends pass** — wasm / wasm-gc / js / native all pass 372 tests, `moon check --deny-warn --target all` with zero warnings
 - 🌐 **Bilingual docs** — All public APIs have Chinese+English `///` comments
 
 ## 🚀 Quick Start

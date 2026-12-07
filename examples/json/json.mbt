@@ -201,10 +201,23 @@ fn number() -> @core.Parser[JValue] {
         @core.ParseError::at(pos=state.pos, expected="number"),
       )
     }
+    // RFC 8259: an integer part is either a single `0` or a non-zero digit
+    // followed by digits. `01`, `00` and `-0123` are not JSON numbers.
+    if int_part.length() > 1 && int_part.get_char(0) == Some('0') {
+      return @core.Failure(
+        @core.ParseError::at(pos=state.pos, expected="no leading zero"),
+      )
+    }
     let frac_part : String = match state.peek() {
       Some('.') => {
         state.advance_one()
         let frac = collect_digits(state)
+        // The fraction is `1*DIGIT`, so a bare '.' is not a number.
+        if frac.length() == 0 {
+          return @core.Failure(
+            @core.ParseError::at(pos=state.pos, expected="digit after '.'"),
+          )
+        }
         "." + frac
       }
       _ => ""
@@ -418,6 +431,17 @@ fn parse_string_body(state : @core.State) -> @core.ParseResult[String] {
         }
       }
       Some(ch) => {
+        // RFC 8259 §7: characters U+0000..U+001F must be escaped inside a
+        // string. Accepting a raw newline here would also let one document
+        // smuggle line breaks into single-line logs.
+        if ch.to_int() < 0x20 {
+          return @core.Failure(
+            @core.ParseError::at(
+              pos=state.pos,
+              expected="unescaped control character",
+            ),
+          )
+        }
         state.advance_one()
         acc = acc + ch.to_string()
       }

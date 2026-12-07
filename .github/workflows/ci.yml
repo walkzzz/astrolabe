@@ -37,6 +37,8 @@ jobs:
           git diff --exit-code -- '*.mbti'
       - name: Docs consistency (version / tests / proof / coverage claims)
         run: node scripts/check_docs.mjs
+      - name: Oracles gate (differential / byte fuzz / algebraic laws)
+        run: node scripts/check_oracles.mjs
       - name: Version consistency (9 reference points)
         run: node scripts/check_version.mjs
       - name: Pages numbers = docs/coverage.json

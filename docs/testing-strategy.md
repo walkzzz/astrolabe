@@ -43,6 +43,24 @@
 | D10 | `JValue::stringify` 对含 emoji 的字符串崩溃 | `JStr("😀").stringify()` | 用 `s.length()` 遍历 UTF-16 单元并 `get_char` | 同上 |
 | D11 | `stringify` 不转义 C0 控制字符，产出非法 JSON | `JStr("\u{1}")` | 只处理了 `"` `\` `\n` `\r` `\t` | 同上 |
 
+### 3.1 第二轮：由 oracle 发现的缺陷（D12–D20）
+
+这 9 条不是"有人报 bug"，而是差分 / 字节级模糊在**发布前**主动找出来的——它们此前都能通过全部单元测试与 100% 覆盖率。
+
+| ID | 缺陷 | 发现方式 | 回归测试 |
+| --- | --- | --- | --- |
+| D12 | JSON 接受前导零（`01`、`-01`） | 差分（参考实现拒绝） | `json_strict_wbtest.mbt` |
+| D13 | JSON 接受裸小数点（`1.`、`1.e5`） | 差分 | 同上 |
+| D14 | JSON 字符串接受裸控制字符（TAB/LF/0x01） | 差分 | 同上 |
+| D15 | URI scheme 未校验字符集（`1http://`、`ht tp://`） | 字节模糊（结构不变量） | `http_strict_wbtest.mbt` |
+| D16 | URI host 接受空格/控制符/分隔符（`exa mple.com`、`a@b`） | 字节模糊 | 同上 |
+| D17 | 越界端口被静默降级为 `None`（`:999999`） | 字节模糊 | 同上 |
+| D18 | Header 名不符合 RFC 7230 token 文法 | 字节模糊 | 同上 |
+| D19 | Header 值接受 C0 控制字符 | 字节模糊 | 同上 |
+| D20 | `parse_uri_string` 用前缀语义，尾部垃圾被忽略 | 字节模糊 + 人工复核 | 同上 |
+
+教训：覆盖率、变异、单元测试都在回答"代码有没有被执行/被断言"，**没有一个在回答"行为和外部世界是否一致"**。差分与模糊补的正是这一层。
+
 ## 4. 测试分层
 
 | 层 | 位置 | 关注点 | 规模 |
@@ -53,6 +71,7 @@
 | L4 示例端到端 | `examples/{json,http,ini,csv_header,calc,uri}` | 真实文法在真实输入上的行为 | 存量 |
 | L5 证明 | `proof/` | 关键组合子的形式化性质 | 存量 |
 | L6 变异/覆盖率 | `scripts/mutation_test.mjs`、`scripts/check_coverage.mjs` | 测试是否真的能杀死变异体 | 存量 |
+| L7 测试预言 | `examples/json/json_differential_wbtest.mbt`、`examples/http/http_bytefuzz_wbtest.mbt`、`combinator_laws_wbtest.mbt` | 与外部实现一致 / 随机字节不崩 / 代数律成立 | 新增 27 条 |
 
 ## 5. 边界清单
 
@@ -87,7 +106,7 @@
 
 一次提交被视为"可验收"，必须同时满足：
 
-1. `moon test` 全绿（当前 345 条 / 四后端 1380 次执行），且测试数只增不减。
+1. `moon test` 全绿（当前 372 条 / 四后端 1488 次执行），且测试数只增不减。
 2. `moon check` 无 error、无 `unused_mut` / `unresolved_type_variable` 警告。
 3. `node scripts/check_coverage.mjs` 行覆盖率 = 100%（645/645，排除 `examples`/`playground`/`benchmarks`/`cmd`/`proof` 口径）；新增未覆盖行即红。
 4. `node scripts/mutation_test.mjs` 变异体全部被杀死。
@@ -97,6 +116,7 @@
 8. `node scripts/check_diff_coverage.mjs` 变更覆盖率 ≥ 80%（只算新增/修改行）。
 9. `node scripts/metrics.mjs --check` 回归挂载率 100%、无未关闭 blocker、逃逸率不高于上一轮快照。
 10. `node scripts/check_flaky.mjs --runs 3` 三轮全绿（同一用例不得时红时绿）。
+11. `node scripts/check_oracles.mjs`：5 个 oracle 在线，用例数不少于登记值，固定种子未变，参考实现仅在 `for "wbtest"` 作用域。
 
 ## 7. 运行方式
 
@@ -121,16 +141,29 @@ moon test -f "json-unicode*"
 node scripts/select_tests.mjs --run        # 按依赖方向只跑受影响的包
 node scripts/check_diff_coverage.mjs       # 变更行覆盖门禁（默认 80%）
 node scripts/check_flaky.mjs --runs 3      # 不稳用例检测
+node scripts/check_oracles.mjs             # 差分/模糊/代数律 oracle 在线性与种子
+node scripts/mutation_test.mjs             # 变异门禁（16/16）
 node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸率
 ```
 
-## 8. 随机回归的落地情况
+## 8. 测试预言的落地情况（差分 / 字节级 / 代数律）
 
-- **已完成（确定性随机）**：
-  - `examples/json/json_fuzz_wbtest.mbt`：LCG 生成 200 份随机 JSON 文档（含中文、emoji、符号、控制字符、6 层嵌套），断言 `parse → stringify → parse` 是不动点；另用 300 段随机 token 汤验证"永不 panic，且 Ok 结果可稳定重放"。
-  - `core/unicode_fuzz_wbtest.mbt`：150 段随机混合文本逐码点推进，校验 `offset == char_length`、`remaining == 0`、`slice(0, offset) == 原文`；对 60 段文本枚举全部前缀长度，校验 `advance_by` 饱和且不越界。
-  - 随机种子固定，四后端结果一致（已用 `moon test --target all` 验证 345×4 全绿）。
+本轮的三种 oracle 都有固定种子、可复现、被 `scripts/check_oracles.mjs` 钉死（删掉或削弱即红）。
+
+- **外部差分测试（已完成）**：`examples/json/json_differential_wbtest.mbt`
+  - 参考实现：MoonBit 官方 `moonbitlang/core/json`，仅 `for "wbtest"` 作用域引入，不进生产依赖。
+  - 三条断言：① 94 条固定语料 + 120 份单字符变异文档的接受/拒绝判定完全一致；② 参考实现序列化出的文本我们必须能解析出等价值；③ 我们序列化出的文本参考实现必须接受，且再回来值不变。
+  - 已知且接受的差异：重复键（我们保留全部键值对，参考实现用 Map 覆盖）、嵌套上限（参考实现默认 128，我们不设上限）。
+  - 实际战果：抓出 3 个「我们接受、参考实现拒绝」的真缺陷（`01`、`1.`、字符串内的裸 TAB），已修并补 `json_strict_wbtest.mbt`。
+- **字节级模糊（已完成）**：`examples/http/http_bytefuzz_wbtest.mbt`
+  - 测试侧独立实现 UTF-8 编码与容错解码（非法/截断序列替换为 U+FFFD），在**字节**上做翻转/删除/插入，并对每个语料枚举**全部字节前缀**（模拟网络截断）。
+  - URI：40 次变异 × 15 条语料 + 全部前缀；Request：40 × 9 + 全部前缀；另有 9 组非法 UTF-8 专项（孤立续字节、过长编码、代理区编码、5 字节序列）。
+  - 断言：不 panic；任何 Ok 结果满足结构不变量（scheme 首字母、host 字符集、port 0–65535、path 起始、header token 文法、header 值无 C0 控制符）。
+  - 实际战果：抓出 5 个真缺陷（scheme 任意字符、host 允许空格/控制符、越界端口被静默降级为 None、header 名允许分隔符、header 值允许 C0 控制符），并发现 `parse_uri_string` 用前缀语义导致尾部垃圾被忽略；已修并补 `http_strict_wbtest.mbt`。
+- **文法级属性测试（已完成）**：`combinator_laws_wbtest.mbt`
+  - 随机生成 60 个深度 ≤3 的组合子表达式（`char`/`any`/`seq`/`alt`/`many`/`not`/`attempt`），在 12 条输入上验证 9 条代数律：求值确定性、`alt` 首成功、`attempt` 可回溯、`alt` 结合律、`seq` 结合律、`many` 不动点、`not_followed_by` 补律且零消耗、`parse_full ⇒ parse_prefix` 余量为空、`recover` 仅在失败时接管。
+  - 失败位置只比较「成功/失败 + 承诺」，因为错误位置按「最深推进」合成，不同结合顺序可以合法地不同（这是诊断信息，不是状态语义）。
 - **仍缺（明确登记，不算已完成）**：
-  - 外部差分测试：与 `moonbitlang/core/json` 比对同一输入集的接受/拒绝判定（需要引入参考实现并接受其对非标准输入的不同宽容度）。
-  - 字节级模糊：对 `uri` / `http` 示例做真实随机字节变异（当前只做字符级），用于发现 UTF-8 解码层面的问题。
-  - 文法级属性测试：随机生成组合子表达式并验证代数律（结合律、`alt` 交换性等）。
+  - 与 `serde_json` / `JSON.parse` 的**跨语言**差分（当前参考实现仍在本语言生态内）。
+  - HTTP 报文的**状态机级**模糊（例如 chunked 编码、Content-Length 与实际 body 不一致）。
+  - 性能/复杂度上界（当前只验证正确性，不验证 O(n) 或内存上限）。

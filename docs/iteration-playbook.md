@@ -97,7 +97,7 @@ RICE = (Reach × Impact × Confidence) / Effort
 
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
-| 全量测试 | `moon test` | 345/345 |
+| 全量测试 | `moon test` | 372/372 |
 | 变更覆盖率 | `check_diff_coverage.mjs` | 92.3% |
 | 缺陷台账 | `metrics.mjs --check` | PASS |
 | 一键汇总 | `check_release_ready.mjs` | PASS |

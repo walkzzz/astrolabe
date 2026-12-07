@@ -6,3 +6,7 @@ import {
   "walkzzz/astrolabe/sequence",
   "walkzzz/astrolabe/branch",
 }
+
+import {
+  "moonbitlang/core/json" @corejson,
+} for "wbtest"

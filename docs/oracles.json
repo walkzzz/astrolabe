@@ -1,0 +1,44 @@
+{
+  "schema": "oracles@1",
+  "updated": "2026-12-07",
+  "oracles": [
+    {
+      "id": "json-differential",
+      "file": "examples/json/json_differential_wbtest.mbt",
+      "tests": 4,
+      "seeds": [
+        777
+      ],
+      "reference": "moonbitlang/core/json"
+    },
+    {
+      "id": "uri-http-bytefuzz",
+      "file": "examples/http/http_bytefuzz_wbtest.mbt",
+      "tests": 3,
+      "seeds": [
+        2024,
+        9091
+      ]
+    },
+    {
+      "id": "combinator-laws",
+      "file": "combinator_laws_wbtest.mbt",
+      "tests": 9,
+      "seeds": [
+        424242
+      ]
+    },
+    {
+      "id": "json-strict",
+      "file": "examples/json/json_strict_wbtest.mbt",
+      "tests": 4,
+      "seeds": []
+    },
+    {
+      "id": "http-strict",
+      "file": "examples/http/http_strict_wbtest.mbt",
+      "tests": 7,
+      "seeds": []
+    }
+  ]
+}

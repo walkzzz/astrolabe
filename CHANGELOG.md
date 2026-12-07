@@ -16,6 +16,16 @@ All notable changes to this project will be documented in this file.
 - **`many` / `many1` / `sep_by` 尾部污染**：最后一次未承诺失败不再留下部分消耗；`sep_by` 不再吞掉尾部分隔符（与 `sep_end_by` 的语义差异恢复）。
 - **JSON 代理对被拒（驳回意见 1 的另一半）**：新增 `hex4_to_code`，`\uD83D\uDE00` 这类合法代理对合成单个 code point；孤立代理与非法 hex 仍被拒绝。
 - **`JValue::stringify` 崩溃**：遍历 code point 而非 UTF-16 单元，含 emoji 的字符串不再 panic；同时补齐 C0 控制字符的 `\u00XX` 转义，输出保证是合法 JSON。
+- **JSON 接受前导零**（D12，差分测试发现）：`01`、`007`、`-01` 此前都能解析成功。现在整数字段遵循 RFC 8259，首字符为 `0` 时长度必须为 1。
+- **JSON 接受裸小数点**（D13）：`1.`、`1.e5` 此前被当成数字。现在要求小数点后至少一位数字。
+- **JSON 字符串接受裸控制字符**（D14）：`"\t"`、换行、`0x01` 等未转义控制字符此前可进入字符串值，会把单行日志撕成多行；现在按 RFC 8259 §7 拒绝，只接受 `\uXXXX` 等转义形式。
+- **URI scheme 未校验字符集**（D15，字节级模糊发现）：`1http://`、`ht tp://` 此前被接受。现在要求 `ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )`。
+- **URI host 接受空格/控制符/分隔符**（D16）：`exa mple.com`、`a@b`、含换行主机名此前被接受。现在按 RFC 3986 reg-name 字符集校验（保留非 ASCII 以支持 IRI）。
+- **越界端口被静默降级**（D17）：`:999999` 此前被解析成「没有端口」。现在 0–65535 之外一律已承诺失败。
+- **Header 名不符合 token 文法**（D18）：`Bad Header: x`、`a@b: 1` 此前是合法请求。现在按 RFC 7230 tchar 校验。
+- **Header 值接受 C0 控制字符**（D19）：除 HTAB 外的 `0x00–0x1F` 现在被拒绝，避免头注入污染下游日志与转发。
+- **`parse_uri_string` 使用前缀语义**（D20）：`"https://a.com junk"` 此前返回 Ok。便捷函数改为 `parse_full`，校验语义才成立。
+- **Header 冒号后强制单空格**（D21）：RFC 7230 允许零个或多个 OWS，`Host:x` 是合法请求，此前被拒。现在接受 `Host:x`、`Host:  x`、`Host:\tx` 与空值。
 
 ### Added
 
@@ -43,11 +53,20 @@ All notable changes to this project will be documented in this file.
 - `scripts/select_tests.mjs`：基于 `core ← char ← sequence ← branch ← 根包 ← examples` 的变更影响分析与选测（`--run` 直接执行）。
 - CI 新增三个 job：`defect-closure`（每次 push/PR）、`diff-coverage`（仅 PR）、`flaky`（每周六 + 手动）；`check_release_ready.mjs` 由 9 项扩到 12 项。
 - `check_docs.mjs` 由 7 条断言扩到 10 条：A8 变异体数量三处一致、A9 README 正文测试数 = 真值、A10 新质量脚本必须在 CI 中被引用。
+- **三类测试预言（oracle）**，固定种子、可复现，并由 `scripts/check_oracles.mjs` 钉死：
+  - `examples/json/json_differential_wbtest.mbt`（4）：与 MoonBit 官方 `moonbitlang/core/json` 做接受/拒绝、语义等价、双向 round-trip、单字符变异差分。参考实现只在 `for "wbtest"` 作用域引入。
+  - `examples/http/http_bytefuzz_wbtest.mbt`（3）：测试侧独立 UTF-8 编解码，在真实字节上翻转/删除/插入，并枚举全部字节前缀；另含 9 组非法 UTF-8 专项。
+  - `combinator_laws_wbtest.mbt`（9）：随机生成 60 个组合子表达式，验证确定性、`alt` 首成功 / 结合律、`attempt` 可回溯、`seq` 结合律、`many` 不动点、`not_followed_by` 补律、`parse_full ⇒ parse_prefix`、`recover` 接管条件。
+- `examples/json/json_strict_wbtest.mbt`（4）与 `examples/http/http_strict_wbtest.mbt`（7）：把上述 9 条缺陷逐条钉成回归。
+- `docs/oracles.json`：oracle 台账（文件、用例数、固定种子、参考实现），`scripts/check_oracles.mjs` 校验存在性、规模、种子与依赖作用域。
+- 缺陷台账扩到 20 条（D1–D20），新增 9 条由 oracle 在发布前发现，`escaped=false`。
+- `check_release_ready.mjs` 由 12 项扩到 13 项（新增 `oracles`）；CI quality job 增加 oracles 步骤。
 
 ### Changed
 
 - **破坏性**：`State` 结构体新增 `chars` 字段。直接用结构体字面量构造 `State` 的代码需要改用 `State::new`。
-- 测试总数 239 → 345；覆盖率 93.1% → **100%（645/645）**。
+- 测试总数 239 → 345 → **372**（四后端 1488 次执行）；覆盖率 93.1% → **100%（645/645）**。
+- **行为变更（严格化）**：JSON 拒绝前导零、裸小数点和字符串内裸控制字符；URI 拒绝非法 scheme / host 字符 / 越界端口；`parse_uri_string` 改为整串校验；HTTP header 名与值按 RFC 7230 收紧。依赖旧宽容行为的调用方需要修正输入。
 - **行为变更**：`sep_by` 不再吞掉尾部分隔符。`parse_csv("a,")` 这类输入现在保留未消费的 `,`，`parse_full` 因此拒绝；需要容忍尾分隔符请改用 `sep_end_by`（两者语义差异见 `docs/testing-strategy.md` D8）。
 - `mutation_test.mjs` 的 4 条变异模式随实现同步更新（原先因代码改动而 `SKIPPED`），并新增 4 条覆盖错误分支的变异体（sep_by 悬挂分隔符、many1 已承诺失败、seq3 承诺、chainl1 右操作数），现 **16/16 KILLED**。
 - 覆盖率门槛由 core ≥ 90% / library ≥ 85% 收紧为 **两者均 100%**：任何新增未覆盖行立即红灯。

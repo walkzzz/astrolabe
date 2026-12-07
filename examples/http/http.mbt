@@ -375,23 +375,70 @@ pub fn parse_request_line() -> @core.Parser[RequestLine] noraise {
 ///|
 
 ///|
+/// RFC 7230 §3.2.6 token：头部名只能由 tchar 组成，任何分隔符（`()<>@,;:\"/[]?={}`）、
+/// 空白与控制字符都不允许。此前实现只排除了 `:` 和 CR/LF，会把
+/// `Bad Header: x`、`a@b: 1` 这类畸形请求当成合法请求。
+fn header_is_token_char(c : Char) -> Bool {
+  let n = c.to_int()
+  if n <= 0x20 || n == 0x7F {
+    return false
+  }
+  c != '(' &&
+  c != ')' &&
+  c != '<' &&
+  c != '>' &&
+  c != '@' &&
+  c != ',' &&
+  c != ';' &&
+  c != ':' &&
+  c != '\\' &&
+  c != '"' &&
+  c != '/' &&
+  c != '[' &&
+  c != ']' &&
+  c != '?' &&
+  c != '=' &&
+  c != '{' &&
+  c != '}'
+}
+
+///|
 /// Parse a single header line: `Key: Value\r\n`
 pub fn parse_header() -> @core.Parser[Header] noraise {
-  @sequence.bind(
-    take_while1(fn(c) { c != ':' && c != '\r' && c != '\n' }, "header name"),
-    fn(name) {
-      @sequence.bind(@char.char(':'), fn(_) {
-        @sequence.bind(@char.char(' '), fn(_) {
+  @sequence.bind(take_while1(header_is_token_char, "header name"), fn(name) {
+    @sequence.bind(@char.char(':'), fn(_) {
+      // RFC 7230 §3.2.4: 冒号后是可选空白（OWS），"Host:x" 与 "Host:  x"
+      // 都合法。旧实现强制至少一个空格，会把真实请求判成非法。
+      @sequence.bind(
+        @char.skip(
+          @sequence.many(
+            @char.satisfy(
+              fn(c) { c == ' ' || c == '\t' },
+              label="optional whitespace",
+            ),
+          ),
+        ),
+        fn(_) {
           @sequence.bind(
-            take_while(fn(c) { c != '\r' && c != '\n' }, "header value"),
+            take_while(
+              fn(c) {
+                // 字段值允许 HTAB 与可见字符；其余 C0 控制符与 DEL 会破坏
+                // 后续日志/转发链路，必须在解析阶段就拒绝。
+                c != '\r' &&
+                c != '\n' &&
+                c.to_int() != 0x7F &&
+                !(c.to_int() < 0x20 && c != '\t')
+              },
+              "header value",
+            ),
             fn(value_) {
               @sequence.map(crlf(), fn(_) { { name, value: value_, } })
             },
           )
-        })
-      })
-    },
-  )
+        },
+      )
+    })
+  })
 }
 
 ///| 解析所有头部，直到空行。
@@ -452,7 +499,62 @@ pub fn parse_request() -> @core.Parser[Request] noraise {
 ///|
 /// Parse URI scheme (before colon).
 fn uri_scheme() -> @core.Parser[String] {
-  take_while1(fn(c) { c != ':' }, "scheme")
+  // RFC 3986 §3.1: scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ).
+  // Accepting "1http" or "a b" here would make `parse_uri_string` a weak
+  // validator: callers do use it to decide whether a string is a URL.
+  @sequence.bind(
+    @char.satisfy(
+      fn(c) { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') },
+      label="scheme letter",
+    ),
+    fn(first) {
+      @sequence.map(
+        take_while(
+          fn(c) {
+            (c >= 'a' && c <= 'z') ||
+            (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') ||
+            c == '+' ||
+            c == '-' ||
+            c == '.'
+          },
+          "scheme char",
+        ),
+        fn(rest) { first.to_string() + rest },
+      )
+    },
+  )
+}
+
+///|
+/// 主机名允许的字符：排除分隔符、空白与控制字符（保留非 ASCII 以支持 IRI）。
+fn uri_is_host_char(c : Char) -> Bool {
+  let n = c.to_int()
+  n > 0x20 &&
+  n != 0x7F &&
+  c != ':' &&
+  c != '/' &&
+  c != '?' &&
+  c != '#' &&
+  c != '@' &&
+  c != '[' &&
+  c != ']' &&
+  c != '\\' &&
+  c != '"' &&
+  c != '<' &&
+  c != '>' &&
+  c != '^' &&
+  c != '`' &&
+  c != '{' &&
+  c != '|' &&
+  c != '}'
+}
+
+///|
+/// 路径 / 查询 / 片段允许的字符：可见字符（排除空白与 C0/DEL 控制字符）。
+fn uri_is_visible(c : Char) -> Bool {
+  let n = c.to_int()
+  n > 0x20 && n != 0x7F
 }
 
 ///| 解析 URI host 部分。
@@ -462,7 +564,7 @@ fn uri_scheme() -> @core.Parser[String] {
 ///|
 /// Parse URI host.
 fn uri_host() -> @core.Parser[String] {
-  take_while1(fn(c) { c != ':' && c != '/' && c != '?' && c != '#' }, "host")
+  take_while1(uri_is_host_char, "host")
 }
 
 ///| 解析可选的 URI 端口号。
@@ -474,10 +576,17 @@ fn uri_host() -> @core.Parser[String] {
 fn uri_port() -> @core.Parser[Int32?] {
   @branch.alt(
     @sequence.bind(@char.char(':'), fn(_) {
-      @sequence.map(digits1(), fn(s) {
+      @sequence.bind(digits1(), fn(s) {
         match try_parse_int(s) {
-          Some(n) => Some(n)
-          None => None
+          // RFC 3986: port = *DIGIT; a TCP/UDP port is 0..65535. Out-of-range
+          // values must fail loudly instead of being reported as "no port".
+          Some(n) if n >= 0 && n <= 65535 => @sequence.pure(Some(n))
+          _ =>
+            @core.Parser::of(fn(st) {
+              @core.Failure(
+                @core.ParseError::at(pos=st.pos, expected="port 0-65535").commit(),
+              )
+            })
         }
       })
     }),
@@ -494,11 +603,13 @@ fn uri_port() -> @core.Parser[Int32?] {
 fn uri_path() -> @core.Parser[String] {
   @branch.alt(
     @sequence.bind(@char.char('/'), fn(_) {
-      @sequence.map(take_while(fn(c) { c != '?' && c != '#' }, "path char"), fn(
-        rest,
-      ) {
-        "/" + rest
-      })
+      @sequence.map(
+        take_while(
+          fn(c) { uri_is_visible(c) && c != '?' && c != '#' },
+          "path char",
+        ),
+        fn(rest) { "/" + rest },
+      )
     }),
     @sequence.pure("/"),
   )
@@ -513,9 +624,10 @@ fn uri_path() -> @core.Parser[String] {
 fn uri_query() -> @core.Parser[String?] {
   @branch.alt(
     @sequence.bind(@char.char('?'), fn(_) {
-      @sequence.map(take_while(fn(c) { c != '#' }, "query char"), fn(s) {
-        Some(s)
-      })
+      @sequence.map(
+        take_while(fn(c) { uri_is_visible(c) && c != '#' }, "query char"),
+        fn(s) { Some(s) },
+      )
     }),
     @sequence.pure(None),
   )
@@ -530,7 +642,7 @@ fn uri_query() -> @core.Parser[String?] {
 fn uri_fragment() -> @core.Parser[String?] {
   @branch.alt(
     @sequence.bind(@char.char('#'), fn(_) {
-      @sequence.map(take_while(fn(c) { c != '\n' }, "fragment char"), fn(s) {
+      @sequence.map(take_while(uri_is_visible, "fragment char"), fn(s) {
         Some(s)
       })
     }),
@@ -572,7 +684,9 @@ pub fn parse_uri() -> @core.Parser[Uri] noraise {
 pub fn parse_uri_string(
   input : String,
 ) -> Result[Uri, @core.ParseError] noraise {
-  @core.Parser::parse(parse_uri(), input)
+  // 校验语义必须是「整串都是 URI」：parse 会接受前缀，
+  // 于是 "https://a.com /ignored" 也能返回 Ok，调用方无法用它判断合法性。
+  @core.Parser::parse_full(parse_uri(), input)
 }
 
 ///| 便捷函数：将 HTTP 请求字符串解析为 `Result`。

@@ -87,7 +87,7 @@
 
 | 指标 | 定义 | 真值来源 | 当前值 | 阈值 |
 | --- | --- | --- | --- | --- |
-| 测试数 | 单后端用例数 × 后端数 | `docs/coverage.json` | 345 × 4 | 只增不减 |
+| 测试数 | 单后端用例数 × 后端数 | `docs/coverage.json` | 372 × 4 | 只增不减 |
 | 通过率 | 通过 / 总数 | `moon test` | 100% | = 100% |
 | 行覆盖率 | 可执行行覆盖比例 | `scripts/check_coverage.mjs` | 100% (645/645) | core = 100%，library = 100% |
 | **变更覆盖率** | 本次改动可执行行覆盖比例 | `scripts/check_diff_coverage.mjs` | 92.3% (72/78) | ≥ 80% |
@@ -131,6 +131,7 @@
 | G12 | 缺陷台账 | `node scripts/metrics.mjs --check` | 挂载率 100%、逃逸率不升、0 blocker | 每次 push/PR | 阻断 |
 | G13 | Flaky | `node scripts/check_flaky.mjs` | 0 不一致 | 夜间 | 建 issue + 阻断发布 |
 | G14 | 一键汇总 | `node scripts/check_release_ready.mjs` | 全 PASS | 发布前 | 阻断发布 |
+| G15 | 测试预言 | `node scripts/check_oracles.mjs` | 5 个 oracle 在线、种子未变、参考实现仅 test 作用域 | 每次 push/PR | 阻断 |
 
 ### 4.2 渐进收紧原则
 
@@ -157,6 +158,19 @@
 2. **数量断言化**：`check_docs.mjs` 的 A8 断言 README 徽章 = 脚本变异体数 = `coverage.json` 的 `mutation.total`，删改变异体必须同步三处。
 3. **与实现同改**：凡改动被变异覆盖的代码行，同一提交内更新对应变异模式（写进 PR 自检清单）。
 4. **季度复核**：每季度核对一次"变异体是否仍覆盖关键不变量 I1–I7"，避免长期只测老路径。
+
+### 4.5 测试预言（oracle）同样要门禁
+
+差分、模糊、属性测试有一个共同弱点：**它们很容易变成摆设**——文件还在，但用例被删到 1 条；种子被改；参考实现被悄悄挪进生产依赖；文档仍写"已完成"。这些都不会让覆盖率掉一个百分点。
+
+所以把 oracle 当作门禁资产来管理（G15）：
+
+- **存在性 + 规模**：`docs/oracles.json` 登记每个文件的用例数下限，少于登记值即红。
+- **可复现性**：固定种子必须仍在源码里，换种子必须在同一提交里更新台账。
+- **依赖作用域**：参考实现 `moonbitlang/core/json` 必须位于 `for "wbtest"`，且 `@corejson` 不得出现在任何非测试文件。
+- **文档真实性**：`docs/testing-strategy.md` 必须把三类 oracle 标为"已完成"；退回"仍缺"即红。
+
+本轮 9 条缺陷（D12–D20）全部由这些 oracle 在发布前发现，验证了"预言不是装饰"。
 
 ### 4.4 门禁与 CI 任务的绑定（已接线）
 
