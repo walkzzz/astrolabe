@@ -20,13 +20,20 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - `docs/testing-strategy.md`：系统测试方案，含核心不变量 I1–I7、缺陷-测试回归矩阵 D1–D11、边界清单与验收标准。
-- 5 个白盒测试文件、66 条新测试：
+- 11 个测试文件、106 条新测试（239 → 345）：
   - `core/unicode_state_wbtest.mbt`（11）
   - `char/unicode_char_wbtest.mbt`（12）
   - `branch/state_semantics_wbtest.mbt`（18）
   - `sequence/state_semantics_wbtest.mbt`（13）
   - `examples/json/json_unicode_wbtest.mbt`（12）
+  - `sequence/error_paths_wbtest.mbt`（24）：seq2/3/4、filter、validate、chainl1/r1、many1、sep_by、count、many_till、skip_many 的全部失败分支与承诺标记
+  - `branch/map_error_wbtest.mbt`（3）：成功直通、失败映射、承诺保持
+  - `core/parser_like_error_wbtest.mbt`（4）：`pbind`/`palt`/`poption` 的首失败与已承诺分支
+  - `core/raise_paths_wbtest.mbt`（4）：`parse_full_raise` 成功路径、尾随输入、`parse_full`、astral 余量切片
+  - `core/unicode_fuzz_wbtest.mbt`（2）：150 段随机混合文本逐码点推进 + 全前缀 `advance_by` 饱和
+  - `examples/json/json_fuzz_wbtest.mbt`（3）：确定性生成 200 份文档做 parse/stringify 不动点、6 层嵌套 80 份、300 段随机 token 汤不 panic
 - 全 BMP `\uXXXX` 转义穷举测试（65536 个码点，跳过代理区），以及 64 个 emoji 的 `stringify` round-trip。
+- **库代码行覆盖率 100%（645/645）**：`core` / `char` / `sequence` / `branch` / 根包全部可执行行均被覆盖，错误分支不再有盲区。
 - `docs/test-control-system.md`：测试工程控制论落地版——标准/度量/门禁/反馈四环、11 项度量定义与阈值、G1–G14 门禁矩阵、CI job 绑定表、缺陷五步闭环与 5 Why 复盘。
 - `docs/iteration-playbook.md`：反馈驱动的迭代手册——双引擎（用户反馈 × 测试反馈）、六步闭环、周节奏、RICE + 风险优先、计划/验收/复盘模板、本次验收失败的完整复盘。
 - `docs/defects.json`：11 条缺陷台账（D1–D11），字段含 severity/status/source/escaped/acceptance_ref/regression。
@@ -40,9 +47,10 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - **破坏性**：`State` 结构体新增 `chars` 字段。直接用结构体字面量构造 `State` 的代码需要改用 `State::new`。
-- 测试总数 239 → 305；覆盖率 93.1% → 94.3%（608/645）。
+- 测试总数 239 → 345；覆盖率 93.1% → **100%（645/645）**。
 - **行为变更**：`sep_by` 不再吞掉尾部分隔符。`parse_csv("a,")` 这类输入现在保留未消费的 `,`，`parse_full` 因此拒绝；需要容忍尾分隔符请改用 `sep_end_by`（两者语义差异见 `docs/testing-strategy.md` D8）。
-- `mutation_test.mjs` 的 4 条变异模式随实现同步更新（原先因代码改动而 `SKIPPED`），现 12/12 KILLED。
+- `mutation_test.mjs` 的 4 条变异模式随实现同步更新（原先因代码改动而 `SKIPPED`），并新增 4 条覆盖错误分支的变异体（sep_by 悬挂分隔符、many1 已承诺失败、seq3 承诺、chainl1 右操作数），现 **16/16 KILLED**。
+- 覆盖率门槛由 core ≥ 90% / library ≥ 85% 收紧为 **两者均 100%**：任何新增未覆盖行立即红灯。
 
 ## [0.5.7] - 2026-11-27
 

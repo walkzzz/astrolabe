@@ -87,9 +87,9 @@
 
 一次提交被视为"可验收"，必须同时满足：
 
-1. `moon test` 全绿（当前 305 条 / 四后端 1220 次执行），且测试数只增不减。
+1. `moon test` 全绿（当前 345 条 / 四后端 1380 次执行），且测试数只增不减。
 2. `moon check` 无 error、无 `unused_mut` / `unresolved_type_variable` 警告。
-3. `node scripts/check_coverage.mjs` 覆盖率不低于上一版（排除 `playground` 与 `_build` 口径）。
+3. `node scripts/check_coverage.mjs` 行覆盖率 = 100%（645/645，排除 `examples`/`playground`/`benchmarks`/`cmd`/`proof` 口径）；新增未覆盖行即红。
 4. `node scripts/mutation_test.mjs` 变异体全部被杀死。
 5. `node scripts/check_version.mjs` 九处版本引用一致。
 6. `node scripts/check_release_ready.mjs` 全部 PASS。
@@ -124,8 +124,13 @@ node scripts/check_flaky.mjs --runs 3      # 不稳用例检测
 node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸率
 ```
 
-## 8. 后续计划（未完成项，不算本次验收范围）
+## 8. 随机回归的落地情况
 
-- 属性测试：随机生成文法与输入，做"解析 → 序列化 → 再解析"的双向等价检查。
-- 差分测试：与 `moonbitlang/core/json` 在同一输入集上比对接受/拒绝判定。
-- 模糊测试：对 `uri` / `http` 示例做字节级随机变异，观测是否 panic。
+- **已完成（确定性随机）**：
+  - `examples/json/json_fuzz_wbtest.mbt`：LCG 生成 200 份随机 JSON 文档（含中文、emoji、符号、控制字符、6 层嵌套），断言 `parse → stringify → parse` 是不动点；另用 300 段随机 token 汤验证"永不 panic，且 Ok 结果可稳定重放"。
+  - `core/unicode_fuzz_wbtest.mbt`：150 段随机混合文本逐码点推进，校验 `offset == char_length`、`remaining == 0`、`slice(0, offset) == 原文`；对 60 段文本枚举全部前缀长度，校验 `advance_by` 饱和且不越界。
+  - 随机种子固定，四后端结果一致（已用 `moon test --target all` 验证 345×4 全绿）。
+- **仍缺（明确登记，不算已完成）**：
+  - 外部差分测试：与 `moonbitlang/core/json` 比对同一输入集的接受/拒绝判定（需要引入参考实现并接受其对非标准输入的不同宽容度）。
+  - 字节级模糊：对 `uri` / `http` 示例做真实随机字节变异（当前只做字符级），用于发现 UTF-8 解码层面的问题。
+  - 文法级属性测试：随机生成组合子表达式并验证代数律（结合律、`alt` 交换性等）。

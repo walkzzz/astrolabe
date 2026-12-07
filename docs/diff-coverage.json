@@ -2,50 +2,9 @@
   "schema": "diff-coverage@1",
   "base": "origin/main",
   "threshold": 80,
-  "diff_coverage": 92.3,
-  "covered": 72,
-  "executable": 78,
-  "files": [
-    {
-      "file": "branch/branch.mbt",
-      "changed": 51,
-      "executable": 10,
-      "hit": 10,
-      "percent": 100,
-      "note": ""
-    },
-    {
-      "file": "char/char.mbt",
-      "changed": 7,
-      "executable": 2,
-      "hit": 2,
-      "percent": 100,
-      "note": ""
-    },
-    {
-      "file": "core/core.mbt",
-      "changed": 22,
-      "executable": 17,
-      "hit": 17,
-      "percent": 100,
-      "note": ""
-    },
-    {
-      "file": "examples/json/json.mbt",
-      "changed": 94,
-      "executable": 44,
-      "hit": 38,
-      "percent": 86.4,
-      "note": ""
-    },
-    {
-      "file": "sequence/sequence.mbt",
-      "changed": 30,
-      "executable": 5,
-      "hit": 5,
-      "percent": 100,
-      "note": ""
-    }
-  ],
+  "diff_coverage": 100,
+  "covered": 0,
+  "executable": 0,
+  "files": [],
   "ok": true
 }

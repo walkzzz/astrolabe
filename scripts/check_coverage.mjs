@@ -19,8 +19,8 @@ import { join } from 'node:path';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SUMMARY = join(ROOT, 'coverage_summary.txt');
 
-const CORE_MIN = 90.0;
-const LIB_MIN = 85.0;
+const CORE_MIN = 100.0;
+const LIB_MIN = 100.0;
 
 function run(cmd) {
   const r = spawnSync(cmd, {

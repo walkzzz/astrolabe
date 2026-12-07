@@ -90,11 +90,11 @@ const ASSERTIONS = [
     },
   },
   {
-    id: 'A6', desc: '覆盖率门槛脚本存在（core 90%）且 CI 引用',
+    id: 'A6', desc: '覆盖率门槛脚本存在（core 100%）且 CI 引用',
     async run(root) {
       const cov = await read('scripts/check_coverage.mjs', root);
       const min = cap(/const CORE_MIN = ([\d.]+)/, cov, 'scripts/check_coverage.mjs', 'CORE_MIN').value;
-      if (min !== '90.0') throw new Error(`CORE_MIN=${min} != 90.0`);
+      if (min !== '100.0') throw new Error(`CORE_MIN=${min} != 100.0`);
       const ci = await read('.github/workflows/ci.yml', root);
       if (!ci.includes('node scripts/check_coverage.mjs')) throw new Error('CI 未引用 check_coverage.mjs');
       return { core_min: min };

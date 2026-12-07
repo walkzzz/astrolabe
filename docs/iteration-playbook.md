@@ -97,7 +97,7 @@ RICE = (Reach × Impact × Confidence) / Effort
 
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
-| 全量测试 | `moon test` | 305/305 |
+| 全量测试 | `moon test` | 345/345 |
 | 变更覆盖率 | `check_diff_coverage.mjs` | 92.3% |
 | 缺陷台账 | `metrics.mjs --check` | PASS |
 | 一键汇总 | `check_release_ready.mjs` | PASS |
@@ -155,7 +155,7 @@ RICE = (Reach × Impact × Confidence) / Effort
 | 迭代周期过长 | 一次改五个模块，出问题无法定位 | 一个迭代一个主目标，小批量提交 |
 | 不验证效果 | 修完不复测，靠"应该好了" | 红测试 + 指标快照 + 复跑门禁 |
 | 反馈不闭环 | 评审意见记在聊天记录里 | 进 `docs/defects.json`，有 ID、有回归、有 SLA |
-| 数字漂移 | 文档写 93.1%，实测 94.3% | G9/G10/G11 自动比对，改真值不改文案 |
+| 数字漂移 | 文档写 93.1%，实测 100% | G9/G10/G11 自动比对，改真值不改文案 |
 
 ## 8. 落地清单（可直接照做）
 

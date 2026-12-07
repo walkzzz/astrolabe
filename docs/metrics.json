@@ -2,14 +2,14 @@
   "schema": "metrics@1",
   "updated": "2026-12-07",
   "quality": {
-    "tests": 305,
+    "tests": 345,
     "backends": 4,
-    "total_tests": 1220,
+    "total_tests": 1380,
     "pass_rate": 100,
-    "coverage_percent": 94.3,
-    "coverage_covered": 608,
+    "coverage_percent": 100,
+    "coverage_covered": 645,
     "coverage_total": 645,
-    "mutation": "12/12",
+    "mutation": "16/16",
     "proof_goals": 7
   },
   "defects": {
@@ -28,7 +28,7 @@
     "kloc": 3.75
   },
   "thresholds": {
-    "escape_rate_max": null,
+    "escape_rate_max": 63.6,
     "regression_attach_min": 100,
     "blocker_open_max": 0,
     "mttr_hours_max": 72

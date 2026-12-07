@@ -98,6 +98,52 @@ const MUTATIONS = [
     new: '    Success(value, st) => Ok((value, String::from_array(st.chars[0:])))',
     desc: 'parse_prefix tail slice starts at 0',
   },
+  {
+    id: 'M13',
+    file: 'sequence/sequence.mbt',
+    old: `            state.offset = saved_offset
+            state.pos = saved_pos
+            @core.Success(acc, state)`,
+    new: '            @core.Success(acc, state)',
+    desc: 'sep_by keeps the dangling separator consumed',
+  },
+  {
+    id: 'M14',
+    file: 'sequence/sequence.mbt',
+    old: `        many1_step(p, st, acc)
+      }
+    }
+    @core.Failure(err) =>
+      if err.committed() {
+        @core.Failure(err)`,
+    new: `        many1_step(p, st, acc)
+      }
+    }
+    @core.Failure(err) =>
+      if err.committed() {
+        @core.Success(acc, state)`,
+    desc: 'many1 swallows committed failures mid-loop',
+  },
+  {
+    id: 'M15',
+    file: 'sequence/sequence.mbt',
+    old: `            match (p3.run)(st2) {
+              @core.Failure(err) => @core.Failure(err.commit())
+              @core.Success(c, st3) => @core.Success((a, b, c), st3)`,
+    new: `            match (p3.run)(st2) {
+              @core.Failure(err) => @core.Failure(err)
+              @core.Success(c, st3) => @core.Success((a, b, c), st3)`,
+    desc: 'seq3 third failure loses commitment',
+  },
+  {
+    id: 'M16',
+    file: 'sequence/chain.mbt',
+    old: `        @core.Failure(err) => @core.Failure(err.commit())
+        @core.Success(rhs, st3) => chainl1_step(p, op, f(acc, rhs), st3)`,
+    new: `        @core.Failure(err) => @core.Failure(err)
+        @core.Success(rhs, st3) => chainl1_step(p, op, f(acc, rhs), st3)`,
+    desc: 'chainl1 missing right operand stays uncommitted',
+  },
 ];
 
 function run(cmd) {

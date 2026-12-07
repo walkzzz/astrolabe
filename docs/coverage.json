@@ -8,16 +8,16 @@
     "proof": "moon prove (Why3 + Z3)"
   },
   "tests": {
-    "per_backend": 305,
+    "per_backend": 345,
     "backends": 4,
-    "total": 1220
+    "total": 1380
   },
   "coverage": {
-    "covered": 608,
+    "covered": 645,
     "total": 645,
-    "percent": 94.3,
-    "threshold_core": 90,
-    "threshold_library": 85,
+    "percent": 100.0,
+    "threshold_core": 100,
+    "threshold_library": 100,
     "excluded": [
       "benchmarks",
       "examples",
@@ -27,8 +27,8 @@
     ]
   },
   "mutation": {
-    "killed": 12,
-    "total": 12,
+    "killed": 16,
+    "total": 16,
     "script": "scripts/mutation_test.mjs"
   },
   "proof_goals": 7,

@@ -66,8 +66,8 @@
         </div>
         <ul class="badges" aria-label="项目指标">
           <li>239 测试 × 4 后端</li>
-          <li>覆盖 94.3%</li>
-          <li>变异 12 / 12</li>
+          <li>覆盖 100%</li>
+          <li>变异 16 / 16</li>
           <li>Z3 7 goals</li>
         </ul>
       </div>
@@ -130,7 +130,7 @@
           <span class="feature-no">11</span><h3>基准</h3><p>25+ 基准，含与 stdlib JSON 的对照。</p><code>moon bench</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/astrolabe/blob/main/docs/assessment.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">12</span><h3>质量门禁</h3><p>239×4 测试、覆盖 94.3%、变异 12/12、文档断言。</p><code>CI 6 job</code>
+          <span class="feature-no">12</span><h3>质量门禁</h3><p>345×4 测试、覆盖 100%、变异 16/16、文档断言。</p><code>CI 9 job</code>
         </a>
       </div>
     </section>
@@ -385,9 +385,9 @@ let committed = @astrolabe.alt(
         <p class="lede">四目标严格模式零警告；覆盖率、变异与形式化均有明确口径与复现命令。</p>
       </div>
       <div class="stat-grid">
-        <div class="stat"><strong>305 × 4</strong><span>测试（native/js/wasm/wasm-gc）</span></div>
-        <div class="stat"><strong>94.3%</strong><span>覆盖率（608/645 核心）</span></div>
-        <div class="stat"><strong>12 / 12</strong><span>变异点 KILLED</span></div>
+        <div class="stat"><strong>345 × 4</strong><span>测试（native/js/wasm/wasm-gc）</span></div>
+        <div class="stat"><strong>100%</strong><span>覆盖率（645/645 核心）</span></div>
+        <div class="stat"><strong>16 / 16</strong><span>变异点 KILLED</span></div>
         <div class="stat"><strong>7</strong><span>Z3 goals proved</span></div>
         <div class="stat"><strong>25+</strong><span>基准（含 stdlib 对照）</span></div>
         <div class="stat"><strong>7</strong><span>示例（json/http/ini/uri/…）</span></div>
@@ -396,7 +396,7 @@ let committed = @astrolabe.alt(
       </div>
       <div class="quality-notes">
         <p><strong>测试口径</strong>：native / js / wasm / wasm-gc 各 <strong>239/239</strong>（2026-11-24 实测）。</p>
-        <p><strong>覆盖率</strong>：核心库 608/645 = 93.1%（`node scripts/check_coverage.mjs`）；含示例/基准的全量口径见 CI 日志。</p>
+        <p><strong>覆盖率</strong>：核心库 645/645 = 100%（`node scripts/check_coverage.mjs`）；含示例/基准的全量口径见 CI 日志。</p>
         <p><strong>形式化</strong>：`proof` 包 7 goals（WSL + Z3 4.8.12）；commit/alt/位置推进语义与实现对齐。</p>
         <p><strong>演示口径</strong>：页面所有结果来自 <code>playground</code> 的 11 个非 raise 导出，与库同一份源码。</p>
       </div>

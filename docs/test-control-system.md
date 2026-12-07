@@ -87,11 +87,11 @@
 
 | 指标 | 定义 | 真值来源 | 当前值 | 阈值 |
 | --- | --- | --- | --- | --- |
-| 测试数 | 单后端用例数 × 后端数 | `docs/coverage.json` | 305 × 4 | 只增不减 |
+| 测试数 | 单后端用例数 × 后端数 | `docs/coverage.json` | 345 × 4 | 只增不减 |
 | 通过率 | 通过 / 总数 | `moon test` | 100% | = 100% |
-| 行覆盖率 | 可执行行覆盖比例 | `scripts/check_coverage.mjs` | 94.3% (608/645) | core ≥ 90%，library ≥ 85% |
+| 行覆盖率 | 可执行行覆盖比例 | `scripts/check_coverage.mjs` | 100% (645/645) | core = 100%，library = 100% |
 | **变更覆盖率** | 本次改动可执行行覆盖比例 | `scripts/check_diff_coverage.mjs` | 92.3% (72/78) | ≥ 80% |
-| 变异杀伤率 | 被杀死的变异体 / 总数 | `scripts/mutation_test.mjs` | 12/12 | 100% |
+| 变异杀伤率 | 被杀死的变异体 / 总数 | `scripts/mutation_test.mjs` | 16/16 | 100%，`SKIPPED` 视为失败 |
 | 证明目标 | Why3 通过目标数 | `moon prove` | 7 | 不下降 |
 | 缺陷密度 | 缺陷数 / KLOC | `scripts/metrics.mjs` | 2.93 /KLOC | 观察项（趋势） |
 | 缺陷逃逸率 | 验收/发布后发现 / 全部 | `scripts/metrics.mjs` | 63.6%（历史累计） | 不高于上一轮 |
@@ -121,7 +121,7 @@
 | G2 | 静态检查 | `moon check --deny-warn --target all` | 零警告四目标 | 每次 push/PR | 阻断 |
 | G3 | 接口契约 | `moon info && git diff --exit-code -- '*.mbti'` | 无漂移 | 每次 push/PR | 阻断 |
 | G4 | 测试 | `moon test --target {native,wasm,wasm-gc,js}` | 0 失败 | 每次 push/PR | 阻断 |
-| G5 | 行覆盖率 | `node scripts/check_coverage.mjs` | core ≥ 90% | 每次 push/PR | 阻断 |
+| G5 | 行覆盖率 | `node scripts/check_coverage.mjs` | core = 100% / library = 100% | 每次 push/PR | 阻断 |
 | G6 | 变更覆盖率 | `node scripts/check_diff_coverage.mjs` | ≥ 80% | PR | 阻断 |
 | G7 | 变异 | `node scripts/mutation_test.mjs` | 100% 杀死 | 夜间 / 发布前 | 阻断发布 |
 | G8 | 证明 | `moon prove` | 全部目标通过 | 每次 push/PR | 阻断 |
@@ -166,7 +166,7 @@
 | --- | --- | --- | --- |
 | `quality` | push / PR | G1 G2 G3 G9 G10 G11 | 另外构建 playground 后跑 `check_pages.mjs`（页面结构 + 11 导出语义） |
 | `test` | push / PR | G4 | 四后端正交矩阵，`fail-fast: false` 保证一次看到全部失败 |
-| `coverage` | push / PR | G5 | core ≥ 90%，library ≥ 85% |
+| `coverage` | push / PR | G5 | core 100%，library 100% |
 | `diff-coverage` | 仅 PR | G6 | 增量 80%，历史债不追缴；`--base origin/<base_ref>` |
 | `defect-closure` | push / PR | G12 | 缺陷台账 + 挂载率 + 逃逸率；上传 `docs/metrics.json` 快照 |
 | `flaky` | 每周六 02:00 / 手动 | G13 | 3 轮 native；上传 `docs/flaky.json` |
