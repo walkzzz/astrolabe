@@ -116,9 +116,9 @@
 
 一次提交被视为"可验收"，必须同时满足：
 
-1. `moon test` 全绿（当前 385 条 / 四后端 1540 次执行），且测试数只增不减。
+1. `moon test` 全绿（当前 390 条 / 四后端 1560 次执行），且测试数只增不减。
 2. `moon check` 无 error、无 `unused_mut` / `unresolved_type_variable` 警告。
-3. `node scripts/check_coverage.mjs` 行覆盖率 = 100%（645/645，排除 `examples`/`playground`/`benchmarks`/`cmd`/`proof` 口径）；新增未覆盖行即红。
+3. `node scripts/check_coverage.mjs` 行覆盖率 = 100%（655/655，排除 `examples`/`playground`/`benchmarks`/`cmd`/`proof` 口径）；新增未覆盖行即红。
 4. `node scripts/mutation_test.mjs` 变异体全部被杀死。
 5. `node scripts/check_version.mjs` 九处版本引用一致。
 6. `node scripts/check_release_ready.mjs` 全部 PASS。
@@ -156,7 +156,7 @@ node scripts/check_flaky.mjs --runs 3      # 不稳用例检测
 node scripts/check_oracles.mjs             # 九类 oracle 在线性与固定种子
 node scripts/cross_json_diff.mjs           # 跨语言差分：380 条语料 vs Node JSON.parse
 node scripts/check_scale.mjs               # 复杂度 advisory（4× 输入 → 写 docs/scale.json）
-node scripts/mutation_test.mjs             # 变异门禁（16/16）
+node scripts/mutation_test.mjs             # 变异门禁（23/23）
 node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸率
 ```
 

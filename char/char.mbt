@@ -53,20 +53,39 @@ pub fn char(expected : Char) -> @core.Parser[Char] noraise {
 pub fn string(expected : String) -> @core.Parser[String] noraise {
   @core.Parser::of(fn(state) {
     let len = expected.char_length()
-    if state.remaining() < len {
+    let total = state.chars.length()
+    let start = state.offset
+    // 匹配失败时**不能**推进游标，所以先比后进。比较走两种路径：
+    // - 纯 BMP 字面量（`length() == char_length()`，即没有代理对）：逐 code point
+    //   读 `expected.get_char(i)` 与 `state.chars` 比，不产生任何临时 String；
+    // - 含非 BMP 字符：`get_char` 的 UTF-16 索引与 code point 索引不再对应，
+    //   退回一次 `slice` 比较（这类字面量在文法里极少）。
+    // 字面量数组不在构造期摊平：`@json.parse` 这类入口每次调用都会重建解析器，
+    // 构造期摊平会把"每次解析多 N 个数组"变成新的成本（实测 object_100 退化 26%）。
+    let bmp = expected.length() == len
+    let mut matched = start + len <= total
+    if matched {
+      if bmp {
+        let mut i = 0
+        while i < len {
+          if state.chars[start + i] !=
+            expected.get_char(i).unwrap_or('\u{FFFD}') {
+            matched = false
+            break
+          }
+          i = i + 1
+        }
+      } else {
+        matched = state.slice(start, start + len) == expected
+      }
+    }
+    if matched {
+      state.advance_by(len)
+      @core.Success(expected, state)
+    } else {
       @core.Failure(
         @core.ParseError::at(pos=state.pos, expected="\"\{expected}\""),
       )
-    } else {
-      let actual = state.slice(state.offset, state.offset + len)
-      if actual == expected {
-        state.advance_by(len)
-        @core.Success(expected, state)
-      } else {
-        @core.Failure(
-          @core.ParseError::at(pos=state.pos, expected="\"\{expected}\""),
-        )
-      }
     }
   })
 }
@@ -313,13 +332,19 @@ pub fn take_while(pred : (Char) -> Bool) -> @core.Parser[String] {
 
 ///|
 fn take_while_step(pred : (Char) -> Bool, state : @core.State) -> Unit {
-  match state.peek() {
-    Some(ch) if pred(ch) => {
-      state.advance_one()
-      take_while_step(pred, state)
+  // 先线性扫出连续段长度，再用 `advance_by` 一次写入位置：原实现每字符递归一次
+  // `peek` + `advance_one`（各分配一次 Pos），长 run 上是纯开销。
+  let total = state.chars.length()
+  let start = state.offset
+  let mut i = start
+  while i < total {
+    if pred(state.chars[i]) {
+      i = i + 1
+    } else {
+      break
     }
-    _ => ()
   }
+  state.advance_by(i - start)
 }
 
 ///| 消费满足谓词的连续字符（至少一个），返回拼接字符串。

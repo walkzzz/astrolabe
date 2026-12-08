@@ -63,11 +63,7 @@ pub fn[T] alt(
 ) -> @core.Parser[T] noraise {
   @core.Parser::of(fn(state) {
     let saved_offset = state.offset
-    let saved_pos : @core.Pos = {
-      line: state.pos.line,
-      column: state.pos.column,
-      offset: state.pos.offset,
-    }
+    let saved_pos : @core.Pos = state.pos
     match (p1.run)(state) {
       @core.Success(value, st) => @core.Success(value, st)
       @core.Failure(err) =>
@@ -163,11 +159,7 @@ pub fn[T] not_followed_by(
 ) -> @core.Parser[Unit] noraise {
   @core.Parser::of(fn(state) {
     let saved_offset = state.offset
-    let saved_pos : @core.Pos = {
-      line: state.pos.line,
-      column: state.pos.column,
-      offset: state.pos.offset,
-    }
+    let saved_pos : @core.Pos = state.pos
     // Negative lookahead must be side-effect free in both outcomes: restore the
     // cursor no matter whether `p` matched, so callers never observe a cursor
     // that moved through input the enclosing parser did not accept.
@@ -268,11 +260,7 @@ pub fn[T] recover(
 ) -> @core.Parser[T] noraise {
   @core.Parser::of(fn(state) {
     let saved_offset = state.offset
-    let saved_pos : @core.Pos = {
-      line: state.pos.line,
-      column: state.pos.column,
-      offset: state.pos.offset,
-    }
+    let saved_pos : @core.Pos = state.pos
     match (p.run)(state) {
       @core.Success(value, st) => @core.Success(value, st)
       @core.Failure(err) => {
@@ -334,11 +322,7 @@ pub fn[T] succeed(value : T) -> @core.Parser[T] noraise {
 pub fn[T] attempt(p : @core.Parser[T]) -> @core.Parser[T] noraise {
   @core.Parser::of(fn(state) {
     let saved_offset = state.offset
-    let saved_pos : @core.Pos = {
-      line: state.pos.line,
-      column: state.pos.column,
-      offset: state.pos.offset,
-    }
+    let saved_pos : @core.Pos = state.pos
     match (p.run)(state) {
       @core.Success(value, st) => @core.Success(value, st)
       @core.Failure(err) => {

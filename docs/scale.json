@@ -1,23 +1,23 @@
 {
   "schema": "scale@1",
   "unit": "ms per parse",
-  "baseline_ms": 116.78,
+  "baseline_ms": 145.86,
   "cases": [
     {
       "bytes": 8195,
       "reps": 40,
-      "total_ms": 744.89,
-      "ms_per_parse": 15.703
+      "total_ms": 716.8,
+      "ms_per_parse": 14.274
     },
     {
       "bytes": 32771,
       "reps": 10,
-      "total_ms": 760.69,
-      "ms_per_parse": 64.39
+      "total_ms": 695.76,
+      "ms_per_parse": 54.99
     }
   ],
   "input_ratio": 4,
-  "time_ratio": 4.1,
+  "time_ratio": 3.85,
   "bound": 8,
   "verdict": "linear"
 }

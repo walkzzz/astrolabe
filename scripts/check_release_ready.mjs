@@ -24,7 +24,7 @@ const steps = [
   { id: 'pages_numbers', what: '页面/徽章/评估数字 = docs/coverage.json', cmd: ['node', 'scripts/sync_pages.mjs', '--check'], slow: false },
   { id: 'fmt', what: 'moon fmt --check', cmd: ['moon', 'fmt', '--check'], slow: false },
   { id: 'check', what: 'moon check --deny-warn --target all（四目标零警告）', cmd: ['moon', 'check', '--deny-warn', '--target', 'all'], slow: true },
-  { id: 'test', what: 'moon test --target native（385）', cmd: ['moon', 'test', '--target', 'native'], slow: true },
+  { id: 'test', what: 'moon test --target native（390）', cmd: ['moon', 'test', '--target', 'native'], slow: true },
   { id: 'oracles', what: '九类 oracle 在线（差分 / 字节模糊 / 代数律 / framing / 规模 / 跨语言）', cmd: ['node', 'scripts/check_oracles.mjs'], slow: false },
   { id: 'cross', what: '跨语言差分：380 条语料与 Node JSON.parse 判定+语义一致', cmd: ['node', 'scripts/cross_json_diff.mjs'], slow: true },
   { id: 'scale', what: '复杂度 advisory：4× 输入耗时不超 8×（写 docs/scale.json）', cmd: ['node', 'scripts/check_scale.mjs'], slow: true },
@@ -32,7 +32,7 @@ const steps = [
   { id: 'diff_cov', what: '变更覆盖率 ≥ 80%', cmd: ['node', 'scripts/check_diff_coverage.mjs'], slow: true },
   { id: 'flaky', what: '不稳定用例（3 轮 native 全绿）', cmd: ['node', 'scripts/check_flaky.mjs', '--runs', '3'], slow: true },
   { id: 'coverage', what: '覆盖率门槛 core = 100%（读已有 trace，不重跑测试）', cmd: ['node', 'scripts/check_coverage.mjs', '--skip-test'], slow: true },
-  { id: 'mutation', what: '变异 16/16 KILLED', cmd: ['node', 'scripts/mutation_test.mjs'], slow: true },
+  { id: 'mutation', what: '变异 23/23 KILLED', cmd: ['node', 'scripts/mutation_test.mjs'], slow: true },
   { id: 'pages', what: '页面门禁（结构 + 11 导出语义，构建 playground js）', cmd: ['node', 'scripts/check_pages.mjs'], slow: true },
 ];
 

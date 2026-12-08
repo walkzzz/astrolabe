@@ -8,12 +8,12 @@
 
 _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Angstrom](https://github.com/SimonCourteaux/angstrom)_
 
-[![mooncakes.io](https://img.shields.io/badge/mooncakes-0.6.0-orange?style=flat-square)](https://mooncakes.io/package/walkzzz/astrolabe)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes-0.6.1-orange?style=flat-square)](https://mooncakes.io/package/walkzzz/astrolabe)
 [![CI](https://github.com/walkzzz/astrolabe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/walkzzz/astrolabe/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-385%20%C3%97%204%20backends-green?style=flat-square)]()
+[![tests](https://img.shields.io/badge/tests-390%20%C3%97%204%20backends-green?style=flat-square)]()
 [![coverage](https://img.shields.io/badge/coverage-100%25%20(core)-brightgreen?style=flat-square)](docs/assessment.md)
-[![mutation](https://img.shields.io/badge/mutation-16%2F16%20KILLED-brightgreen?style=flat-square)](scripts/mutation_test.mjs)
+[![mutation](https://img.shields.io/badge/mutation-23%2F23%20KILLED-brightgreen?style=flat-square)](scripts/mutation_test.mjs)
 [![formal](https://img.shields.io/badge/formal-7%20goals%20proved-brightgreen?style=flat-square)](docs/formal-spec.md)
 [![docs](https://img.shields.io/badge/docs-bilingual-blueviolet?style=flat-square)](docs/)
 
@@ -42,7 +42,7 @@ _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Ang
 - 🎯 **精确错误报告** — 字符级位置 + 输入上下文片段
 - 📦 **JSON/HTTP 解析器** — 开箱即用的格式解析子包
 - 🔬 **Z3 形式化验证** — 核心 commit/alt 语义已机械化证明
-- ✅ **4 后端全通** — wasm / wasm-gc / js / native 均通过 385 项测试，`moon check --deny-warn --target all` 零警告
+- ✅ **4 后端全通** — wasm / wasm-gc / js / native 均通过 390 项测试，`moon check --deny-warn --target all` 零警告
 - 🌐 **双语文档** — 所有公共 API 均有中英双语 `///` 注释
 
 ## 🌐 在线演示（GitHub Pages）
@@ -53,7 +53,7 @@ _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Ang
 
 ## 🧪 质量与测试预言
 
-- 385 项测试 × 4 后端（1540 次执行）；库行覆盖率 **100%（645/645）**；变异 **16/16 KILLED**。
+- 390 项测试 × 4 后端（1560 次执行）；库行覆盖率 **100%（655/655）**；变异 **23/23 KILLED**。
 - 六类 oracle，固定种子、可复现，由 `scripts/check_oracles.mjs` 钉死（删掉或削弱即红）：
   - **差分**：与 MoonBit 官方 `moonbitlang/core/json` 对拍接受/拒绝、语义等价与双向 round-trip；
   - **字节级模糊**：URI / HTTP 在真实字节上翻转、删除、插入，枚举全部字节前缀，并覆盖非法 UTF-8；
@@ -296,14 +296,15 @@ moon bench --target native benchmarks/
 
 | 类别 | 示例 | 耗时 |
 |:-----|:-----|-----:|
-| 基础 | `char` × 1000 | ~132 μs |
-| 组合 | `map` × 1000 | ~177 μs |
-| 组合 | `bind` × 1000 | ~378 μs |
-| 控制 | `commit` vs 无 commit | 1.2 μs vs 48 μs |
-| JSON | `json_object_100` | ~2.1 ms |
-| HTTP | `http_request_5_headers` | ~109 μs |
+| 基础 | `char` × 1000 | ~121 μs |
+| 字面量 | `string` × 1000 | ~78 μs |
+| 组合 | `map` × 1000 | ~109 μs |
+| 组合 | `bind` × 1000 | ~198 μs |
+| 控制 | `commit` vs 无 commit | 1.2 μs vs 40.5 μs |
+| JSON | `json_object_100` | ~1.35 ms |
+| HTTP | `http_request_5_headers` | ~62 μs |
 
-> 上表为历史实测示例数据；当前 25 项基准以 `moon bench --target native benchmarks/` 实时结果为准。
+> 上表为 **2026-12-08** 本机 release 实测，每档两轮取最小值（0.6.1 内核优化后）；25 项完整数据与前后对照见 [docs/performance_report.md](docs/performance_report.md)。跨机对比请用 `moon bench --target native benchmarks/` 复现。
 
 ## 🔬 形式化验证
 
@@ -385,7 +386,7 @@ astrolabe/
 - 🎯 **Precise errors** — Character-level position + input context snippets
 - 📦 **JSON/HTTP parsers** — Ready-to-use format parsing subpackages
 - 🔬 **Z3 formal verification** — Core commit/alt semantics mechanically proved
-- ✅ **4 backends pass** — wasm / wasm-gc / js / native all pass 385 tests, `moon check --deny-warn --target all` with zero warnings
+- ✅ **4 backends pass** — wasm / wasm-gc / js / native all pass 390 tests, `moon check --deny-warn --target all` with zero warnings
 - 🌐 **Bilingual docs** — All public APIs have Chinese+English `///` comments
 
 ## 🚀 Quick Start
@@ -611,14 +612,15 @@ moon bench --target native benchmarks/
 
 | Category | Example | Time |
 |:---------|:--------|-----:|
-| Basic | `char` × 1000 | ~132 μs |
-| Compose | `map` × 1000 | ~177 μs |
-| Compose | `bind` × 1000 | ~378 μs |
-| Control | `commit` vs no commit | 1.2 μs vs 48 μs |
-| JSON | `json_object_100` | ~2.1 ms |
-| HTTP | `http_request_5_headers` | ~109 μs |
+| Basic | `char` × 1000 | ~121 μs |
+| Literal | `string` × 1000 | ~78 μs |
+| Compose | `map` × 1000 | ~109 μs |
+| Compose | `bind` × 1000 | ~198 μs |
+| Control | `commit` vs no commit | 1.2 μs vs 40.5 μs |
+| JSON | `json_object_100` | ~1.35 ms |
+| HTTP | `http_request_5_headers` | ~62 μs |
 
-> Figures above are historical sample measurements; run `moon bench --target native benchmarks/` for live numbers (25 benchmarks).
+> Measured **2026-12-08** on one machine (release, min of two rounds, after the 0.6.1 kernel pass). Full 25-benchmark data and the before/after comparison live in [docs/performance_report.md](docs/performance_report.md); run `moon bench --target native benchmarks/` for live numbers.
 
 ## 🔬 Formal Verification
 

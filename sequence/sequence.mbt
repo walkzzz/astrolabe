@@ -147,11 +147,7 @@ fn[T] many_step(
   acc : Array[T],
 ) -> @core.ParseResult[Array[T]] {
   let before = state.offset
-  let before_pos : @core.Pos = {
-    line: state.pos.line,
-    column: state.pos.column,
-    offset: state.pos.offset,
-  }
+  let before_pos : @core.Pos = state.pos
   match (p.run)(state) {
     @core.Success(value, st) => {
       acc.push(value)
@@ -209,11 +205,7 @@ fn[T] many1_step(
   acc : Array[T],
 ) -> @core.ParseResult[Array[T]] {
   let before = state.offset
-  let before_pos : @core.Pos = {
-    line: state.pos.line,
-    column: state.pos.column,
-    offset: state.pos.offset,
-  }
+  let before_pos : @core.Pos = state.pos
   match (p.run)(state) {
     @core.Success(value, st) => {
       acc.push(value)
@@ -274,11 +266,7 @@ fn[T, S] sep_by_step(
   acc : Array[T],
 ) -> @core.ParseResult[Array[T]] {
   let saved_offset = state.offset
-  let saved_pos : @core.Pos = {
-    line: state.pos.line,
-    column: state.pos.column,
-    offset: state.pos.offset,
-  }
+  let saved_pos : @core.Pos = state.pos
   match (sep.run)(state) {
     @core.Failure(_) => {
       state.offset = saved_offset
@@ -414,11 +402,7 @@ fn[T, E] many_till_step(
   acc : Array[T],
 ) -> @core.ParseResult[Array[T]] {
   let saved_offset = state.offset
-  let saved_pos : @core.Pos = {
-    line: state.pos.line,
-    column: state.pos.column,
-    offset: state.pos.offset,
-  }
+  let saved_pos : @core.Pos = state.pos
   match (end_.run)(state) {
     @core.Success(_, _) => {
       state.offset = saved_offset
@@ -460,11 +444,7 @@ pub fn[T, E] many_till(
 ) -> @core.Parser[Array[T]] {
   @core.Parser::of(fn(state) {
     let saved_offset = state.offset
-    let saved_pos : @core.Pos = {
-      line: state.pos.line,
-      column: state.pos.column,
-      offset: state.pos.offset,
-    }
+    let saved_pos : @core.Pos = state.pos
     match (end_.run)(state) {
       @core.Success(_, _) => {
         state.offset = saved_offset

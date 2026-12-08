@@ -24,6 +24,11 @@
 
 ///|
 /// - `offset` — 0 起始的字节偏移
+///
+/// **不可变性约定**：`Pos` 一旦构造就只读——`advance` / `advance_by` 总是产出新对象，
+/// 全库没有任何地方原地改写 `line` / `column` / `offset`。因此回溯点只持有引用即可
+/// （`let saved = state.pos`），不必把三个字段复制成新结构；`branch/alt`、
+/// `sequence/many`、`peek` 等 9 处快照依赖这条约定，改动前先确认。
 #derive(Eq, Debug)
 pub(all) struct Pos {
   mut line : Int32
@@ -194,26 +199,38 @@ pub fn State::advance_one(self : State) -> Unit noraise {
   }
 }
 
-///| 将游标前进 `n` 个字符，更新位置追踪。
-
 ///|
-
-///| 等价于调用 `advance_one` `n` 次。
-
-///| 调用者必须确保 `n <= remaining()`。
-
-///|
-
-///| Advance the cursor by `n` characters, updating position tracking.
-
-///| Equivalent to calling `advance_one` `n` times.
-
-///|
-/// Caller must ensure `n <= remaining()`.
+/// 将游标前进 `n` 个字符，更新位置追踪。
+///
+/// 结果与调用 `advance_one` `n` 次等价（含行号/列号推进），但只分配**一次** `Pos`：
+/// 先扫一遍 `[offset, offset+n)` 数换行，再一次性写入 `pos`。热路径（`take` /
+/// `string` / `take_while`）都走这里，每字符省一次 `Pos` 分配。
+/// 超出输入末尾时按 EOF 截断（与 `advance_one` 的 no-op 语义一致）。
+///
+/// Advance the cursor by `n` characters, updating position tracking.
+///
+/// Equivalent to calling `advance_one` `n` times, but allocates a single `Pos`:
+/// it scans `[offset, offset+n)` once for newlines and writes `pos` once.
+/// Clamps at end-of-input, matching `advance_one`'s no-op behaviour.
 pub fn State::advance_by(self : State, n : Int32) -> Unit noraise {
-  for _ in 0..<n {
-    self.advance_one()
+  if n <= 0 {
+    return
   }
+  let total = self.chars.length()
+  let start = self.offset
+  let end = if start + n > total { total } else { start + n }
+  let mut line = self.pos.line
+  let mut column = self.pos.column
+  for i in start..<end {
+    if self.chars[i] == '\n' {
+      line = line + 1
+      column = 1
+    } else {
+      column = column + 1
+    }
+  }
+  self.pos = { line, column, offset: end, }
+  self.offset = end
 }
 
 ///| 从字节偏移 `[start, end)` 提取子字符串。

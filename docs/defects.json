@@ -1,6 +1,6 @@
 {
   "schema": "defect-ledger@1",
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "severity_scale": [
     "blocker",
     "critical",
@@ -357,6 +357,20 @@
       "root_cause": "十六进制累加得到负数后未检查，直接参与边界比较",
       "regression": [
         "examples/http/http_framing_wbtest.mbt"
+      ]
+    },
+    {
+      "id": "D25",
+      "title": "advance_by 的 line/column 从未被断言（变异 M17/M18 存活）",
+      "severity": "minor",
+      "status": "closed",
+      "source": "mutation:M17,M18",
+      "escaped": false,
+      "opened": "2026-12-08",
+      "closed": "2026-12-08",
+      "root_cause": "advance_by 改为一次扫描后，测试只断言了最终 offset 与 remaining，行列账本（换行计数、列号重置为 1）没有断言点，所以\"把换行符判成 \\r\"和\"列号从 0 起\"两种注入都能活下来",
+      "regression": [
+        "core/advance_by_wbtest.mbt"
       ]
     }
   ]

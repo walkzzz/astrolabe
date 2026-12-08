@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.1] - 2026-12-08
+
+性能内核优化（不动输入表示）与口径收口。核心结论：词法级组合子快了一倍，JSON 端到端**没有**可分辨变化，原因见 `docs/performance_report.md` 五点六。
+
+### Changed
+
+- **`State::advance_by` 批量推进**：原实现循环 n 次 `advance_one`（每步造一个 `Pos`），现改为扫一遍 `[offset, offset+n)` 数换行、累计列号，最后一次性写 `pos` 与 `offset`；EOF 截断行为与 `advance_one` 保持一致。
+- **`char::string` 先比后进 + BMP 快路径**：纯 BMP 字面量逐 code point 比较，不再产生临时 `String`；含代理对（astral）时退回一次 `slice` 比较。失败路径仍不推进游标。
+- **`char::take_while_step` 循环化**：先扫出连续段长度，再一次 `advance_by(i - start)`，替代"每字符递归 `peek` + `advance_one`"。
+- **回溯快照持引用**：`branch` / `sequence` 共 9 处 `saved_pos` / `before_pos` 由逐字段拷贝 `Pos{line, column, offset}` 改为 `let saved = state.pos`；`Pos` 文档补上"不可变约定"（全库无任何原地改字段，9 处快照依赖这条约定）。
+
+### Fixed
+
+- **advance_by 的行列账本无断言（D25）**：变异 M17（把 `'\n'` 判成 `'\r'`）与 M18（列号从 0 起）第一轮 23 个变异体中**全部存活**。新增 `core/advance_by_wbtest.mbt`：与 `advance_one` 逐字符推进做 10 组样本 × 全部前缀的差分对照（`line`/`column`/`offset`/剩余长度全等），并显式断言换行、连续换行、EOF 截断、非正增量、astral 字符的行列值。
+
+### Tests
+
+- 测试 385 → **390** 条（四后端 1560 次执行）。
+- 覆盖率 645/645 → **655/655**（新增实现行 100% 被覆盖）。
+- 变异点 16 → **23**，全 KILLED；新增 7 条覆盖 `advance_by` 换行/行列/截断、`string` 的 EOF 边界与 BMP/非 BMP 两条比较路径、`take_while_step` 末字符。
+
+### Docs
+
+- `docs/performance_report.md` 新增「五点六 v0.6.1 前后对照」：四处改动、A/B 方法（stash 基线 / 两轮取最小 / 噪声量级）、微基准与 JSON 端到端两张表、**本轮没做的部分**（String View、惰性行列）。
+- 口径回写：README / AGENTS.md / assessment / test-control-system / testing-strategy / iteration-playbook / index.html 的测试数、覆盖率、变异数统一到 `docs/coverage.json`；`docs/index.html` 里残留的 "239 测试" 一并修正。
+- `scripts/check_docs.mjs` 新增 **A11**（README / assessment / test-control-system / index.html 的覆盖率分子分母 == `docs/coverage.json`）与 **A12**（`docs/index.html` 三张统计卡的测试数 / 覆盖率 / 变异 == 真值）。
+
 ## [0.6.0] - 2026-12-07
 
 黑客松验收驳回后的正确性修复版本。两条驳回意见（合法 Unicode 字面量崩溃、嵌套分支忽略显式截断）均已复现、修复并补上回归测试。

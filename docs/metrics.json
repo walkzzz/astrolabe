@@ -1,34 +1,34 @@
 {
   "schema": "metrics@1",
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "quality": {
-    "tests": 385,
+    "tests": 390,
     "backends": 4,
-    "total_tests": 1540,
+    "total_tests": 1560,
     "pass_rate": 100,
     "coverage_percent": 100,
-    "coverage_covered": 645,
-    "coverage_total": 645,
-    "mutation": "16/16",
+    "coverage_covered": 655,
+    "coverage_total": 655,
+    "mutation": "23/23",
     "proof_goals": 7
   },
   "defects": {
-    "total": 24,
+    "total": 25,
     "escaped": 7,
     "open": 0,
-    "closed": 24,
+    "closed": 25,
     "blocker_open": 0,
-    "density_per_kloc": 6.13,
-    "escape_rate_percent": 29.2,
+    "density_per_kloc": 5.99,
+    "escape_rate_percent": 28,
     "regression_attach_percent": 100,
-    "mttr_hours": 12
+    "mttr_hours": 11.5
   },
   "size": {
-    "loc": 3913,
-    "kloc": 3.91
+    "loc": 4176,
+    "kloc": 4.18
   },
   "thresholds": {
-    "escape_rate_max": 33.3,
+    "escape_rate_max": 29.2,
     "regression_attach_min": 100,
     "blocker_open_max": 0,
     "mttr_hours_max": 72

@@ -36,9 +36,17 @@ function run(cmd) {
   return r.stdout ?? '';
 }
 
+let testsPerBackend = 0;
+const BACKENDS = 4;
 if (!process.argv.includes('--skip-test')) {
   console.log('[1/2] moon test --enable-coverage --target native');
-  run('moon test --enable-coverage --target native');
+  const testOut = run('moon test --enable-coverage --target native');
+  const tm = testOut.match(/Total tests: (\d+)/);
+  if (!tm) {
+    console.error('FAIL: 未能从 moon test 输出解析 "Total tests: N"（口径不能靠猜）');
+    process.exit(1);
+  }
+  testsPerBackend = Number(tm[1]);
 }
 
 console.log('[2/2] moon coverage report -f full_summary');
@@ -93,3 +101,29 @@ if (libPct < LIB_MIN) {
   process.exit(1);
 }
 console.log('PASS: coverage gate satisfied');
+
+// ---- 真值回写：docs/coverage.json ----
+// 为什么在这里写：coverage.json 过去是手抄的，645→655、385→390 这类漂移全靠人记得改，
+// check_docs 的 A8/A9/A11/A12 才会在覆盖率/测试数变动时集体变红。让"唯一真值"由产生它的
+// 脚本写入，手抄这条路就断掉了。
+function syncTruth() {
+  const truthPath = join(ROOT, 'docs', 'coverage.json');
+  const truth = JSON.parse(readFileSync(truthPath, 'utf8'));
+  const mutants = (readFileSync(join(ROOT, 'scripts', 'mutation_test.mjs'), 'utf8').match(/^    id: 'M\d+'/gm) || []).length;
+  if (testsPerBackend === 0) {
+    truth.coverage = { ...truth.coverage, covered: core, total: coreTotal, percent: Number(corePct.toFixed(1)) };
+    truth.updated = new Date().toISOString().slice(0, 10);
+    truth.note = 'tests/mutation 未刷新（使用了 --skip-test）；覆盖率已更新';
+    writeFileSync(truthPath, JSON.stringify(truth, null, 2) + '\n');
+    console.log(`[truth] coverage ${core}/${coreTotal} 已写回 docs/coverage.json（tests 保持旧值）`);
+    return;
+  }
+  truth.updated = new Date().toISOString().slice(0, 10);
+  truth.tests = { ...truth.tests, per_backend: testsPerBackend, backends: BACKENDS, total: testsPerBackend * BACKENDS };
+  truth.coverage = { ...truth.coverage, covered: core, total: coreTotal, percent: Number(corePct.toFixed(1)) };
+  truth.mutation = { ...truth.mutation, killed: mutants, total: mutants };
+  delete truth.note;
+  writeFileSync(truthPath, JSON.stringify(truth, null, 2) + '\n');
+  console.log(`[truth] tests=${testsPerBackend}×${BACKENDS} coverage=${core}/${coreTotal} mutants=${mutants} 已写回 docs/coverage.json`);
+}
+syncTruth();

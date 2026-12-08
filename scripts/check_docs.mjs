@@ -158,6 +158,59 @@ const ASSERTIONS = [
       return { wired: need };
     },
   },
+  {
+    id: 'A11', desc: '覆盖率口径五处一致（README / assessment / test-control-system / testing-strategy / index.html == coverage.json）',
+    async run(root) {
+      const cov = JSON.parse(await read('docs/coverage.json', root));
+      const want = `${cov.coverage.covered}/${cov.coverage.total}`;
+      const files = [
+        'README.md',
+        'docs/assessment.md',
+        'docs/test-control-system.md',
+        'docs/testing-strategy.md',
+        'docs/index.html',
+      ];
+      const missing = [];
+      const hits = {};
+      for (const file of files) {
+        const text = await read(file, root);
+        const n = text.split(want).length - 1;
+        hits[file] = n;
+        if (n === 0) missing.push(file);
+      }
+      if (missing.length) throw new Error(`覆盖率口径 ${want} 缺失于: ${missing.join(', ')}`);
+      return { canonical: want, hits };
+    },
+  },
+  {
+    id: 'A12', desc: 'docs/index.html 三张统计卡（测试数 / 覆盖率 / 变异）== coverage.json 真值',
+    async run(root) {
+      const cov = JSON.parse(await read('docs/coverage.json', root));
+      const html = await read('docs/index.html', root);
+      const tests = String(cov.tests.per_backend);
+      const want = `${cov.coverage.covered}/${cov.coverage.total}`;
+      const killed = String(cov.mutation.killed);
+      const total = String(cov.mutation.total);
+      const checks = [
+        ['测试统计卡', /<strong>(\d+) × 4<\/strong>/],
+        ['覆盖率统计卡', /<span>覆盖率（(\d+\/\d+) 核心）<\/span>/],
+        ['变异统计卡', /<strong>(\d+) \/ (\d+)<\/strong><span>变异点 KILLED/],
+      ];
+      const got = {};
+      for (const [what, re] of checks) {
+        const m = html.match(re);
+        if (!m) throw new Error(`${what}: 未在 docs/index.html 找到`);
+        got[what] = m.slice(1).join('/');
+      }
+      if (got['测试统计卡'] !== tests) throw new Error(`测试统计卡=${got['测试统计卡']} != ${tests}`);
+      if (got['覆盖率统计卡'] !== want) throw new Error(`覆盖率统计卡=${got['覆盖率统计卡']} != ${want}`);
+      if (got['变异统计卡'] !== `${killed}/${total}`) {
+        throw new Error(`变异统计卡=${got['变异统计卡']} != ${killed}/${total}`);
+      }
+      return { tests, coverage: want, mutation: `${killed}/${total}` };
+    },
+  },
+
 ];
 
 // ---- 主流程 ----
@@ -218,6 +271,31 @@ async function selfTest() {
       '| [坏链](docs/ghost.md) | x |\n');
     await writeFile(path.join(tmp, 'AGENTS.md'), '190 测试 × 4 后端全绿\n');
     await assertThrows('ST5', tmp, 'A4');
+
+    // 负向：覆盖率口径漂移（README 写 645/645，真值 655/655）→ A11 必须红
+    await mkdir(path.join(tmp, 'docs'), { recursive: true });
+    await writeFile(path.join(tmp, 'docs', 'coverage.json'), JSON.stringify({
+      tests: { per_backend: 4, backends: 4, total: 16 },
+      coverage: { covered: 655, total: 655 },
+      mutation: { killed: 3, total: 3 },
+    }));
+    await writeFile(path.join(tmp, 'README.md'),
+      '[![mooncakes.io](https://img.shields.io/badge/mooncakes-0.5.0-orange)](x)\n\n' +
+      '[![tests](https://img.shields.io/badge/tests-4%20%C3%97%204%20backends-green)]()\n\n' +
+      '覆盖率 100%（645/645）\n');
+    await writeFile(path.join(tmp, 'docs', 'assessment.md'), '覆盖率 655/655\n');
+    await writeFile(path.join(tmp, 'docs', 'test-control-system.md'), '655/655\n');
+    await writeFile(path.join(tmp, 'docs', 'testing-strategy.md'), '655/655\n');
+    await writeFile(path.join(tmp, 'docs', 'index.html'),
+      '<strong>4 × 4</strong><span>覆盖率（655/655 核心）</span>' +
+      '<strong>3 / 3</strong><span>变异点 KILLED</span>\n');
+    await assertThrows('ST6', tmp, 'A11');
+
+    // 负向：统计卡测试数漂移（386 vs 4）→ A12 必须红（A11 仍绿，证明两条断言互相独立）
+    await writeFile(path.join(tmp, 'docs', 'index.html'),
+      '<strong>386 × 4</strong><span>覆盖率（655/655 核心）</span>' +
+      '<strong>3 / 3</strong><span>变异点 KILLED</span>\n');
+    await assertThrows('ST7', tmp, 'A12');
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

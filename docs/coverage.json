@@ -1,6 +1,6 @@
 {
   "schema": "coverage-truth@1",
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "source": {
     "coverage": "node scripts/check_coverage.mjs --skip-test (moon coverage report -f full_summary)",
     "tests": "moon test --target all --warn-list +73 --deny-warn",
@@ -8,14 +8,14 @@
     "proof": "moon prove (Why3 + Z3)"
   },
   "tests": {
-    "per_backend": 385,
+    "per_backend": 390,
     "backends": 4,
-    "total": 1540
+    "total": 1560
   },
   "coverage": {
-    "covered": 645,
-    "total": 645,
-    "percent": 100.0,
+    "covered": 655,
+    "total": 655,
+    "percent": 100,
     "threshold_core": 100,
     "threshold_library": 100,
     "excluded": [
@@ -27,8 +27,8 @@
     ]
   },
   "mutation": {
-    "killed": 16,
-    "total": 16,
+    "killed": 23,
+    "total": 23,
     "script": "scripts/mutation_test.mjs"
   },
   "proof_goals": 7,

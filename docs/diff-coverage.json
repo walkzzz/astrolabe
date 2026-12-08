@@ -2,16 +2,40 @@
   "schema": "diff-coverage@1",
   "base": "origin/main",
   "threshold": 80,
-  "diff_coverage": 92.3,
-  "covered": 12,
-  "executable": 13,
+  "diff_coverage": 100,
+  "covered": 14,
+  "executable": 14,
   "files": [
     {
-      "file": "examples/json/json.mbt",
+      "file": "branch/branch.mbt",
+      "changed": 4,
+      "executable": 0,
+      "hit": 0,
+      "percent": null,
+      "note": "no executable lines changed"
+    },
+    {
+      "file": "char/char.mbt",
       "changed": 40,
-      "executable": 13,
-      "hit": 12,
-      "percent": 92.3,
+      "executable": 11,
+      "hit": 11,
+      "percent": 100,
+      "note": ""
+    },
+    {
+      "file": "core/core.mbt",
+      "changed": 33,
+      "executable": 2,
+      "hit": 2,
+      "percent": 100,
+      "note": ""
+    },
+    {
+      "file": "sequence/sequence.mbt",
+      "changed": 5,
+      "executable": 1,
+      "hit": 1,
+      "percent": 100,
       "note": ""
     }
   ],
