@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
   快照写 `docs/perf-gate.json`；`--self-test` 用合成数据验证门禁会红。
 - **`docs/perf-budget.json`**：比值/优势/上限的预算表，与脚本分离，改动可 review。
 - CI 新增 `coverage-matrix` 与 `perf` 两个 job（共 11 个）；`check_release_ready.mjs` 纳入这两步。
+- 变异从"只手动"改为"每周六 02:00 与手动"，并加 `timeout-minutes: 180`：变异是本仓最强的门禁，但单轮本地约 70 分钟，只靠人记得点等于没有周期保护。
 - **`scripts/check_package.mjs`**：打包门禁，补上"源码能跑"与"registry 会收"之间的空白。跑 `moon package` 后用极简 zip 中央目录解析（无外部依赖）验八项：zip 可解析且非空、根目录有 moon.mod/LICENSE/README、`moon.mod` metadata 五字段齐全、仓库每个 `.mbt`/`moon.pkg` 都进包、无 `_build`/`.git` 垃圾、未压缩 ≤ 4 MiB 且条目 ≤ 300、无 0 字节条目。`--self-test` 用合成条目逐一证明每个判据会红。实测 0.6.2：160 条目 / 310 KB 压缩 / 878 KB 未压缩，八项全过；快照写 `docs/package.json`。
 - **`scripts/ci/install_moonbit.sh`**：CI 统一的工具链安装入口。装完显式校验
   `~/.moon/lib/core/moon.mod` 是否存在，缺失则清掉 `~/.moon/lib/core` 重装一次，仍缺才

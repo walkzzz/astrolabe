@@ -184,16 +184,19 @@
 
 | CI job | 触发 | 承载门禁 | 说明 |
 | --- | --- | --- | --- |
-| `quality` | push / PR | G1 G2 G3 G9 G10 G11 | 另外构建 playground 后跑 `check_pages.mjs`（页面结构 + 11 导出语义） |
+| `quality` | push / PR | G1 G2 G3 G9 G10 G11 G20 | 另外构建 playground 后跑 `check_pages.mjs`（页面结构 + 11 导出语义） |
 | `test` | push / PR | G4 | 四后端正交矩阵，`fail-fast: false` 保证一次看到全部失败 |
 | `coverage` | push / PR | G5 | core 100%，library 100% |
+| `coverage-matrix` | push / PR | G18 | 四后端逐行覆盖各 100%，上传 `docs/coverage-matrix.json` |
+| `perf` | push / PR | G19 | 先跑 `--self-test` 证明门禁会红，再跑 52 基准比值；上传 `docs/perf-gate.json` |
 | `diff-coverage` | 仅 PR | G6 | 增量 80%，历史债不追缴；`--base origin/<base_ref>` |
 | `defect-closure` | push / PR | G12 | 缺陷台账 + 挂载率 + 逃逸率；上传 `docs/metrics.json` 快照 |
 | `flaky` | 每周六 02:00 / 手动 | G13 | 3 轮 native；上传 `docs/flaky.json` |
 | `prove` | push / PR | G8 | Why3 + Z3 |
 | `examples` | push / PR | — | 可执行示例冒烟（calc / uri / csv_header） |
-| `mutation` | 手动 | G7 | 逐条注入缺陷，防止"测试变绿但没变强" |
-| 发布前 | 本地 | G14 | `check_release_ready.mjs` 一条命令汇总 15 项 |
+| `mutation` | 每周六 02:00 / 手动 | G7 | 逐条注入缺陷，防止"测试变绿但没变强"；`timeout-minutes: 180` |
+| 发布前 | 本地 | G14 | `check_release_ready.mjs` 一条命令汇总 17 项 |
+| 发布后 | 本地 | G21 | `verify_published.mjs` 从 registry 真装一遍 |
 
 设计取舍：
 
