@@ -41,7 +41,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed（门禁与发布）
 
-- **registry 上的版本落后于仓库**：2026-12-09 实测 mooncakes 的 `latest_version` 仍是 0.6.0，0.6.1 / 0.6.2 从未发布（`moon add walkzzz/astrolabe@0.6.2` 报 `has no version 0.6.2`）。这不是代码缺陷，但"线上可安装版本"与 README/Pages 声称的版本不一致，属于发布侧真问题：`moon publish` 需人工执行，`verify_published.mjs` 就是为这类不一致准备的。
+- **registry 上的版本落后于仓库（已修）**：2026-12-09 实测 mooncakes 的 `latest_version` 仍是 0.6.0，0.6.1 / 0.6.2 从未发布（`moon add walkzzz/astrolabe@0.6.2` 报 `has no version 0.6.2`），而 README / Pages 已经在说 0.6.2。当天 07:54 UTC 发布 0.6.2，`verify_published.mjs` 六项全过（checksum `45e3149560a2036189418fb6bec2296ea83a62d50607016fa3e88ad36a619dbf`，`build_status: success`），快照提交为 `docs/published.json`。这条同时说明为什么要把它做成脚本而不是两条手工命令："latest 停在老版本"这种不一致，手查 `build_status` 是看不出来的。
 - **文档里的门槛数字过期**：`AGENTS.md`、`docs/release.md`、`docs/assessment.md` 三处还写着 "core ≥ 90%"，
   实际早已是 100%；README 的缺陷台账条数写着 24，实际 26。
 - **CI 把工具链问题报成测试失败**：0.6.2 的 run（`48238910702`）里 `moon test --target js` 直接 255，

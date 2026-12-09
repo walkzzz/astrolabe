@@ -78,9 +78,13 @@ node scripts/verify_published.mjs --skip-install   # 只查 metadata，不装包
 有一项红就退出 1 且**不写快照**，避免"失败状态被存成真值"。`check_docs` 的 A13 会盯住这份快照：
 版本与 moon.mod 不一致、或 `ok` 不是 true，都算红。所以升版之后要重跑一次本脚本再提交。
 
-2026-12-09 实测：registry 的 `latest_version` 仍是 **0.6.0**，0.6.1 / 0.6.2 从未发布（`moon add` 直接报
-`Module walkzzz/astrolabe has no version 0.6.2`）。仓库里的版本号跑在 registry 前面，这正是本脚本要暴露的事。
+2026-12-09 的实测过程值得留档：当时 registry 的 `latest_version` 还是 **0.6.0**，0.6.1 / 0.6.2 从未发布
+（`moon add` 直接报 `Module walkzzz/astrolabe has no version 0.6.2`），而 README / Pages 已经在说 0.6.2 ——
+仓库的版本号跑在 registry 前面，这正是本脚本要暴露的事。当天 07:54 UTC 发布 0.6.2 后六项全过
+（checksum `45e3149…`，快照见 `docs/published.json`），一致性恢复。
+
 某版本若长时间不出现，先 `moon update` 再查，不要重发（重复版本号会 409）。
+发布并验证通过后，把 `docs/published.json` 一起提交——A13 会拿它跟 moon.mod 的版本对齐。
 
 CI：push 后等 11 个 job 全绿；Pages job 会同步部署 `docs/`。
 若 quality job 红在 `check_pages` 的版本断言，说明 `docs/index.html` 的

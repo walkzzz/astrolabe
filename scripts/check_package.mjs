@@ -21,6 +21,8 @@
 //   node scripts/check_package.mjs            # 跑 moon package 后校验（约 50 秒）
 //   node scripts/check_package.mjs --reuse    # 只校验已有 zip（zip 比源文件旧时仍会重打）
 //   node scripts/check_package.mjs --json     # 机读输出，不写 docs/package.json
+//
+// 调 moon 用 shell:false：Windows 上是 moon.exe，直接 spawn 可解析；shell:true 会触发 DEP0190。
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +39,7 @@ const FORBIDDEN_PREFIXES = ['_build/', '.git/', '.cov/', 'node_modules/'];
 const argv = process.argv.slice(2);
 const REUSE = argv.includes('--reuse');
 const JSON_OUT = argv.includes('--json');
-const MOON = process.platform === 'win32' ? 'moon' : 'moon';
+const MOON = 'moon'; // Windows 上是 moon.exe，直接 spawn 即可；shell:true 会触发 DEP0190 且参数不转义
 
 function readMoonMod() {
   const text = readFileSync(join(ROOT, 'moon.mod'), 'utf8');
@@ -212,7 +214,7 @@ let pkgError = '';
 const zipExists = existsSync(zipPath);
 const zipIsFresh = zipExists && statSync(zipPath).mtimeMs >= newestMtime(sources);
 if (!REUSE || !zipIsFresh) {
-  const p = spawnSync(MOON, ['package'], { cwd: ROOT, encoding: 'utf8', shell: process.platform === 'win32' });
+  const p = spawnSync(MOON, ['package'], { cwd: ROOT, encoding: 'utf8' });
   ranPackage = p.status === 0;
   if (!ranPackage) pkgError = `${(p.stdout || '') + (p.stderr || '') + (p.error ? p.error.message : '')}`.trim().slice(-800);
 }

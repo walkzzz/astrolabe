@@ -22,6 +22,9 @@
 //   node scripts/verify_published.mjs --json
 //
 // 退出码：0 全过并写 docs/published.json；1 有判据失败（不写快照，避免"假绿"被存下来）。
+//
+// 注意：调用 moon 一律 shell:false。Windows 上是 moon.exe，直接 spawn 就能解析；
+// 早先用 shell:true 会触发 DEP0190（参数只拼接不转义），也确实踩过 moon.cmd 写错路径的问题。
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,7 +34,7 @@ import { join } from 'node:path';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SNAPSHOT = join(ROOT, 'docs', 'published.json');
 const API = 'https://mooncakes.io/api/v0/modules';
-const MOON = process.platform === 'win32' ? 'moon' : 'moon';
+const MOON = 'moon'; // Windows 上是 moon.exe，直接 spawn 即可；shell:true 会触发 DEP0190 且参数不转义
 
 const argv = process.argv.slice(2);
 const argOf = (flag) => {
@@ -132,7 +135,7 @@ async function main() {
   const dir = mkdtempSync(join(tmpdir(), 'astrolabe-pub-'));
   const nl = '\n';
   writeFileSync(join(dir, 'moon.mod'), `name = "probe/consumer"${nl}version = "0.0.0"${nl}`, 'utf8');
-  const add = spawnSync(MOON, ['add', `${mod.name}@${version}`], { cwd: dir, encoding: 'utf8', shell: process.platform === 'win32' });
+  const add = spawnSync(MOON, ['add', `${mod.name}@${version}`], { cwd: dir, encoding: 'utf8' });
   mkdirSync(join(dir, 'main'), { recursive: true });
   writeFileSync(
     join(dir, 'main', 'moon.pkg'),
@@ -144,7 +147,7 @@ async function main() {
     `fn main {${nl}  match @char.string("hi").parse_full("hi") {${nl}    Ok(v) => println(v)${nl}    Err(e) => println(e.format())${nl}  }${nl}}${nl}`,
     'utf8',
   );
-  const run = spawnSync(MOON, ['run', 'main'], { cwd: dir, encoding: 'utf8', shell: process.platform === 'win32' });
+  const run = spawnSync(MOON, ['run', 'main'], { cwd: dir, encoding: 'utf8' });
   const stdout = (run.stdout || '').trim();
   const ok = add.status === 0 && run.status === 0 && stdout.split(/\r?\n/).pop() === 'hi';
   push('PUB6', '端到端：moon add → 消费者包 → moon run 输出 hi', ok, {
