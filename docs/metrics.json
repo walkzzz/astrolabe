@@ -1,6 +1,6 @@
 {
   "schema": "metrics@1",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "quality": {
     "tests": 390,
     "backends": 4,
@@ -13,22 +13,22 @@
     "proof_goals": 7
   },
   "defects": {
-    "total": 25,
+    "total": 26,
     "escaped": 7,
     "open": 0,
-    "closed": 25,
+    "closed": 26,
     "blocker_open": 0,
-    "density_per_kloc": 5.99,
-    "escape_rate_percent": 28,
+    "density_per_kloc": 6.2,
+    "escape_rate_percent": 26.9,
     "regression_attach_percent": 100,
-    "mttr_hours": 11.5
+    "mttr_hours": 11.1
   },
   "size": {
-    "loc": 4176,
-    "kloc": 4.18
+    "loc": 4192,
+    "kloc": 4.19
   },
   "thresholds": {
-    "escape_rate_max": 29.2,
+    "escape_rate_max": 28,
     "regression_attach_min": 100,
     "blocker_open_max": 0,
     "mttr_hours_max": 72

@@ -8,7 +8,7 @@
 
 _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Angstrom](https://github.com/SimonCourteaux/angstrom)_
 
-[![mooncakes.io](https://img.shields.io/badge/mooncakes-0.6.1-orange?style=flat-square)](https://mooncakes.io/package/walkzzz/astrolabe)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes-0.6.2-orange?style=flat-square)](https://mooncakes.io/package/walkzzz/astrolabe)
 [![CI](https://github.com/walkzzz/astrolabe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/walkzzz/astrolabe/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![tests](https://img.shields.io/badge/tests-390%20%C3%97%204%20backends-green?style=flat-square)]()
@@ -301,10 +301,12 @@ moon bench --target native benchmarks/
 | 组合 | `map` × 1000 | ~109 μs |
 | 组合 | `bind` × 1000 | ~198 μs |
 | 控制 | `commit` vs 无 commit | 1.2 μs vs 40.5 μs |
-| JSON | `json_object_100` | ~1.35 ms |
+| JSON | `json_object_100` | ~818 μs |
+| JSON | `json_array_1000` | ~4.2 ms |
 | HTTP | `http_request_5_headers` | ~62 μs |
 
-> 上表为 **2026-12-08** 本机 release 实测，每档两轮取最小值（0.6.1 内核优化后）；25 项完整数据与前后对照见 [docs/performance_report.md](docs/performance_report.md)。跨机对比请用 `moon bench --target native benchmarks/` 复现。
+> 上表为 **2026-12-09** 本机 release 实测，每档两轮取最小值（0.6.1 内核优化 + 0.6.2 JSON 解析器构造位置优化后）；
+> JSON 端到端相对 0.6.1 提升 29~51%，25 项完整数据与前后对照见 [docs/performance_report.md](docs/performance_report.md)。跨机对比请用 `moon bench --target native benchmarks/` 复现。
 
 ## 🔬 形式化验证
 

@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.2] - 2026-12-09
+
+JSON 解析器构造位置优化。这一版只改"子解析器在哪里构造"，不动文法语义、不动输入表示。
+
+### Changed
+
+- **数组/对象尾循环不再逐元素重建子文法**：`parse_array_tail` 里 `(value_at(depth + 1).run)(current)`、
+  `(ws().run)(current)` 原本写在循环体内，每个元素重建一遍整棵 `choice` 闭包树；现提到循环外只构造一次
+  （`ws_parser` / `value_parser` / `pair_parser` / `string_parser`）。
+- **`parse` 顶部提升 `ws()` / `value()`**：原先在 `bind` 链里各调一次构造。
+
+### Performance
+
+- JSON 端到端（parse + stringify，同机两轮最小值对照 0.6.1）：`json_array_1000` 8.61 ms → 4.23 ms（**−50.9%**）、
+  `json_array_100` −44.1%、`json_bool` −42.6%、`json_object_100` 1.35 ms → 818 µs（**−39.4%**）、
+  `json_mixed` −28.8%；`json_nested_5/10` 仅 −2~3%（元素少、构造占比低）。
+
+### Fixed
+
+- **diff coverage 门禁复用陈旧报告（D26）**：`check_diff_coverage.mjs` 原本只在报告缺失或 `--refresh` 时重采，
+  这次 `.cov/coveralls.json` 是两天前的，把真实的 22/22=100% 算成 4/5=80%（恰好压线通过）。现在报告 mtime
+  早于任何 `.mbt` 就自动重采，并把"正在重新采集"打印出来。
+
+### Rejected
+
+- **整条文法缓存成单例**：实测只让标量快 30%（`json_null` −38%），却让对象/数组慢 11~24%
+  （`json_object_100` +18.2%、`json_array_1000` +23.9%，两轮复现）。已回退，理由写在 `parse` 注释与
+  `docs/performance_report.md` 五点七。
+
+### Tests
+
+- 390 项测试 × 4 后端 = 1560 次全绿；覆盖率 655/655 = 100%（构造位置调整不改变分母，也不需要新增变异体——
+  没有可杀的语义变异，正确性由既有 JSON 语义测试与跨实现对拍守护）。
+
 ## [0.6.1] - 2026-12-08
 
 性能内核优化（不动输入表示）与口径收口。核心结论：词法级组合子快了一倍，JSON 端到端**没有**可分辨变化，原因见 `docs/performance_report.md` 五点六。

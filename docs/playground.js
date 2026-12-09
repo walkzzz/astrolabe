@@ -2232,7 +2232,7 @@ function _M0FP37walkzzz9astrolabe10playground13error__detail(err, input) {
   return new _M0DTPC14json4Json6Object(_p);
 }
 function _M0FP37walkzzz9astrolabe10playground18astrolabe__version() {
-  return "0.6.1";
+  return "0.6.2";
 }
 function _M0FP37walkzzz9astrolabe10playground11parse__char(input, ch) {
   let c;

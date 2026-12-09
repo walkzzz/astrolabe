@@ -1,6 +1,6 @@
 # AGENTS.md — walkzzz/astrolabe
 
-MoonBit 位置感知解析器组合子库（参考 OCaml Angstrom，MIT）。主模块 `moon.mod` v0.6.1（mooncakes 0.5.6 已发布 2026-11-24；0.5.7 已发布 2026-11-27）。
+MoonBit 位置感知解析器组合子库（参考 OCaml Angstrom，MIT）。主模块 `moon.mod` v0.6.2（mooncakes 0.5.6 已发布 2026-11-24；0.5.7 已发布 2026-11-27）。
 
 ## 构建与验证（完成标准）
 

@@ -1,377 +1,391 @@
 {
-  "schema": "defect-ledger@1",
-  "updated": "2026-12-08",
-  "severity_scale": [
-    "blocker",
-    "critical",
-    "major",
-    "minor"
-  ],
-  "notes": "缺陷台账是'缺陷闭环'的控制面：每条缺陷必须挂回归测试，否则不允许关闭。escaped=true 表示该缺陷在验收/发布后才被发现，计入逃逸率。",
-  "defects": [
-    {
-      "id": "D1",
-      "title": "非 BMP 字符（emoji 等）导致 advance_one unwrap panic",
-      "severity": "blocker",
-      "status": "closed",
-      "source": "acceptance",
-      "acceptance_ref": "合法 Unicode 字面量上会崩溃",
-      "escaped": true,
-      "opened": "2026-12-05",
-      "closed": "2026-12-07",
-      "root_cause": "State.offset 以 code point 计，length() 返回 UTF-16 单元数，越界后 get_char 返回 None 被 unwrap",
-      "regression": [
-        "core/unicode_state_wbtest.mbt",
-        "char/unicode_char_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D2",
-      "title": "slice / parse_prefix 对非 BMP 输入切错位置",
-      "severity": "critical",
-      "status": "closed",
-      "source": "acceptance",
-      "escaped": true,
-      "opened": "2026-12-05",
-      "closed": "2026-12-07",
-      "root_cause": "input[a:b] 是 UTF-16 索引，与 offset 域不一致",
-      "regression": [
-        "core/unicode_state_wbtest.mbt",
-        "char/unicode_char_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D3",
-      "title": "alt 不回滚，第二分支从脏位置继续",
-      "severity": "blocker",
-      "status": "closed",
-      "source": "acceptance",
-      "acceptance_ref": "嵌套分支忽略显式截断并接受本应拒绝的输入",
-      "escaped": true,
-      "opened": "2026-12-05",
-      "closed": "2026-12-07",
-      "root_cause": "alt 未保存/恢复 offset 与 pos",
-      "regression": [
-        "branch/state_semantics_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D4",
-      "title": "choice / 嵌套 alt 继承 D3 的脏状态",
-      "severity": "critical",
-      "status": "closed",
-      "source": "acceptance",
-      "escaped": true,
-      "opened": "2026-12-05",
-      "closed": "2026-12-07",
-      "root_cause": "choice 由 alt 折叠实现，同 D3",
-      "regression": [
-        "branch/state_semantics_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D5",
-      "title": "not_followed_by 在匹配成功时泄漏游标",
-      "severity": "major",
-      "status": "closed",
-      "source": "review",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "负向前瞻失败分支未回滚",
-      "regression": [
-        "branch/state_semantics_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D6",
-      "title": "recover 未在原始状态执行 fallback",
-      "severity": "major",
-      "status": "closed",
-      "source": "review",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "文档承诺 on the original state，实现未回滚",
-      "regression": [
-        "branch/state_semantics_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D7",
-      "title": "peek 内层失败时泄漏游标",
-      "severity": "major",
-      "status": "closed",
-      "source": "review",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "lookahead 失败分支未回滚",
-      "regression": [
-        "char/unicode_char_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D8",
-      "title": "many / many1 / sep_by 最后一次未承诺失败留下部分消耗",
-      "severity": "critical",
-      "status": "closed",
-      "source": "review",
-      "escaped": true,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "重复组合子失败分支未回滚；sep_by 因此吞掉尾部分隔符",
-      "regression": [
-        "sequence/state_semantics_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D9",
-      "title": "JSON 合法代理对 \\uD83D\\uDE00 被拒绝",
-      "severity": "blocker",
-      "status": "closed",
-      "source": "acceptance",
-      "acceptance_ref": "合法 Unicode 字面量上会崩溃",
-      "escaped": true,
-      "opened": "2026-12-05",
-      "closed": "2026-12-07",
-      "root_cause": "hex4_to_char 单码点直转，无代理对合成路径",
-      "regression": [
-        "examples/json/json_unicode_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D10",
-      "title": "JValue::stringify 对含 emoji 字符串 panic",
-      "severity": "blocker",
-      "status": "closed",
-      "source": "acceptance",
-      "escaped": true,
-      "opened": "2026-12-05",
-      "closed": "2026-12-07",
-      "root_cause": "按 s.length() 遍历 UTF-16 单元并 get_char，越界 unwrap",
-      "regression": [
-        "examples/json/json_unicode_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D11",
-      "title": "stringify 不转义 C0 控制字符，输出非法 JSON",
-      "severity": "major",
-      "status": "closed",
-      "source": "review",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "仅处理 \\\" \\\\ \\n \\r \\t",
-      "regression": [
-        "examples/json/json_unicode_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D12",
-      "title": "JSON 数字接受前导零（01/007/-01）",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:json-differential",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "RFC 8259 禁止前导零；number() 只要求至少一位数字，未检查首字符为 0 时的长度",
-      "regression": [
-        "examples/json/json_strict_wbtest.mbt",
-        "examples/json/json_differential_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D13",
-      "title": "JSON 数字接受裸小数点（1. / 1.e5）",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:json-differential",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "fraction 分支未要求小数点后至少一位数字",
-      "regression": [
-        "examples/json/json_strict_wbtest.mbt",
-        "examples/json/json_differential_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D14",
-      "title": "JSON 字符串接受裸控制字符（TAB/LF/0x01）",
-      "severity": "critical",
-      "status": "closed",
-      "source": "oracle:json-differential",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "字符串主体 catch-all 分支未排除 U+0000..U+001F",
-      "regression": [
-        "examples/json/json_strict_wbtest.mbt",
-        "examples/json/json_differential_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D15",
-      "title": "URI scheme 未校验字符集（接受 1http、ht tp）",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:bytefuzz",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "uri_scheme 用「冒号前任意字符」，未实现 ALPHA *( ALPHA / DIGIT / +-. )",
-      "regression": [
-        "examples/http/http_strict_wbtest.mbt",
-        "examples/http/http_bytefuzz_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D16",
-      "title": "URI host 接受空格/控制符/分隔符（a@b、exa mple.com）",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:bytefuzz",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "uri_host 只排除 : / ? #，未限制空白、控制字符与保留分隔符",
-      "regression": [
-        "examples/http/http_strict_wbtest.mbt",
-        "examples/http/http_bytefuzz_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D17",
-      "title": "越界端口被静默降级为 None（:999999 等价于没有端口）",
-      "severity": "critical",
-      "status": "closed",
-      "source": "oracle:bytefuzz",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "uri_port 在 try_parse_int 失败时返回 None，既未拒绝也未报告",
-      "regression": [
-        "examples/http/http_strict_wbtest.mbt",
-        "examples/http/http_bytefuzz_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D18",
-      "title": "Header 名不符合 RFC 7230 token 文法（接受空格、@、逗号、引号）",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:bytefuzz",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "parse_header 只排除 : 与 CR/LF",
-      "regression": [
-        "examples/http/http_strict_wbtest.mbt",
-        "examples/http/http_bytefuzz_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D19",
-      "title": "Header 值接受 C0 控制字符（除 HTAB）",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:bytefuzz",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "header value 只排除 CR/LF，允许 0x01..0x1F 注入",
-      "regression": [
-        "examples/http/http_strict_wbtest.mbt",
-        "examples/http/http_bytefuzz_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D20",
-      "title": "parse_uri_string 使用前缀语义，尾部垃圾被静默忽略",
-      "severity": "critical",
-      "status": "closed",
-      "source": "oracle:bytefuzz",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "便捷函数调用 Parser::parse 而非 parse_full，校验语义不成立",
-      "regression": [
-        "examples/http/http_strict_wbtest.mbt",
-        "examples/http/http_bytefuzz_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D21",
-      "title": "Header 冒号后强制单空格，合法请求 Host:x 被拒",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:bytefuzz",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "parse_header 用 char(' ') 而非 RFC 7230 的 OWS（0*SP / 0*HTAB）",
-      "regression": [
-        "examples/http/http_strict_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D22",
-      "title": "Content-Length 十进制累加在 Int 上回绕（9999999999 → 1410065407）",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:framing",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "先累加后比较上限，Int 已溢出回绕；且错误类型变成 BodyLengthMismatch",
-      "regression": [
-        "examples/http/http_framing_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D23",
-      "title": "无嵌套深度上限，2000 层数组打穿 wasm 栈",
-      "severity": "major",
-      "status": "closed",
-      "source": "oracle:scale",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "value/array_/object_ 递归无深度参数，栈深度由输入决定",
-      "regression": [
-        "examples/json/json_scale_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D24",
-      "title": "chunked 未先判 chunk size 溢出（FFFFFFFF）",
-      "severity": "minor",
-      "status": "closed",
-      "source": "oracle:framing",
-      "escaped": false,
-      "opened": "2026-12-07",
-      "closed": "2026-12-07",
-      "root_cause": "十六进制累加得到负数后未检查，直接参与边界比较",
-      "regression": [
-        "examples/http/http_framing_wbtest.mbt"
-      ]
-    },
-    {
-      "id": "D25",
-      "title": "advance_by 的 line/column 从未被断言（变异 M17/M18 存活）",
-      "severity": "minor",
-      "status": "closed",
-      "source": "mutation:M17,M18",
-      "escaped": false,
-      "opened": "2026-12-08",
-      "closed": "2026-12-08",
-      "root_cause": "advance_by 改为一次扫描后，测试只断言了最终 offset 与 remaining，行列账本（换行计数、列号重置为 1）没有断言点，所以\"把换行符判成 \\r\"和\"列号从 0 起\"两种注入都能活下来",
-      "regression": [
-        "core/advance_by_wbtest.mbt"
-      ]
-    }
-  ]
+ "schema": "defect-ledger@1",
+ "updated": "2026-12-09",
+ "severity_scale": [
+  "blocker",
+  "critical",
+  "major",
+  "minor"
+ ],
+ "notes": "缺陷台账是'缺陷闭环'的控制面：每条缺陷必须挂回归测试，否则不允许关闭。escaped=true 表示该缺陷在验收/发布后才被发现，计入逃逸率。",
+ "defects": [
+  {
+   "id": "D1",
+   "title": "非 BMP 字符（emoji 等）导致 advance_one unwrap panic",
+   "severity": "blocker",
+   "status": "closed",
+   "source": "acceptance",
+   "acceptance_ref": "合法 Unicode 字面量上会崩溃",
+   "escaped": true,
+   "opened": "2026-12-05",
+   "closed": "2026-12-07",
+   "root_cause": "State.offset 以 code point 计，length() 返回 UTF-16 单元数，越界后 get_char 返回 None 被 unwrap",
+   "regression": [
+    "core/unicode_state_wbtest.mbt",
+    "char/unicode_char_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D2",
+   "title": "slice / parse_prefix 对非 BMP 输入切错位置",
+   "severity": "critical",
+   "status": "closed",
+   "source": "acceptance",
+   "escaped": true,
+   "opened": "2026-12-05",
+   "closed": "2026-12-07",
+   "root_cause": "input[a:b] 是 UTF-16 索引，与 offset 域不一致",
+   "regression": [
+    "core/unicode_state_wbtest.mbt",
+    "char/unicode_char_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D3",
+   "title": "alt 不回滚，第二分支从脏位置继续",
+   "severity": "blocker",
+   "status": "closed",
+   "source": "acceptance",
+   "acceptance_ref": "嵌套分支忽略显式截断并接受本应拒绝的输入",
+   "escaped": true,
+   "opened": "2026-12-05",
+   "closed": "2026-12-07",
+   "root_cause": "alt 未保存/恢复 offset 与 pos",
+   "regression": [
+    "branch/state_semantics_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D4",
+   "title": "choice / 嵌套 alt 继承 D3 的脏状态",
+   "severity": "critical",
+   "status": "closed",
+   "source": "acceptance",
+   "escaped": true,
+   "opened": "2026-12-05",
+   "closed": "2026-12-07",
+   "root_cause": "choice 由 alt 折叠实现，同 D3",
+   "regression": [
+    "branch/state_semantics_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D5",
+   "title": "not_followed_by 在匹配成功时泄漏游标",
+   "severity": "major",
+   "status": "closed",
+   "source": "review",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "负向前瞻失败分支未回滚",
+   "regression": [
+    "branch/state_semantics_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D6",
+   "title": "recover 未在原始状态执行 fallback",
+   "severity": "major",
+   "status": "closed",
+   "source": "review",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "文档承诺 on the original state，实现未回滚",
+   "regression": [
+    "branch/state_semantics_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D7",
+   "title": "peek 内层失败时泄漏游标",
+   "severity": "major",
+   "status": "closed",
+   "source": "review",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "lookahead 失败分支未回滚",
+   "regression": [
+    "char/unicode_char_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D8",
+   "title": "many / many1 / sep_by 最后一次未承诺失败留下部分消耗",
+   "severity": "critical",
+   "status": "closed",
+   "source": "review",
+   "escaped": true,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "重复组合子失败分支未回滚；sep_by 因此吞掉尾部分隔符",
+   "regression": [
+    "sequence/state_semantics_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D9",
+   "title": "JSON 合法代理对 \\uD83D\\uDE00 被拒绝",
+   "severity": "blocker",
+   "status": "closed",
+   "source": "acceptance",
+   "acceptance_ref": "合法 Unicode 字面量上会崩溃",
+   "escaped": true,
+   "opened": "2026-12-05",
+   "closed": "2026-12-07",
+   "root_cause": "hex4_to_char 单码点直转，无代理对合成路径",
+   "regression": [
+    "examples/json/json_unicode_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D10",
+   "title": "JValue::stringify 对含 emoji 字符串 panic",
+   "severity": "blocker",
+   "status": "closed",
+   "source": "acceptance",
+   "escaped": true,
+   "opened": "2026-12-05",
+   "closed": "2026-12-07",
+   "root_cause": "按 s.length() 遍历 UTF-16 单元并 get_char，越界 unwrap",
+   "regression": [
+    "examples/json/json_unicode_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D11",
+   "title": "stringify 不转义 C0 控制字符，输出非法 JSON",
+   "severity": "major",
+   "status": "closed",
+   "source": "review",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "仅处理 \\\" \\\\ \\n \\r \\t",
+   "regression": [
+    "examples/json/json_unicode_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D12",
+   "title": "JSON 数字接受前导零（01/007/-01）",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:json-differential",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "RFC 8259 禁止前导零；number() 只要求至少一位数字，未检查首字符为 0 时的长度",
+   "regression": [
+    "examples/json/json_strict_wbtest.mbt",
+    "examples/json/json_differential_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D13",
+   "title": "JSON 数字接受裸小数点（1. / 1.e5）",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:json-differential",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "fraction 分支未要求小数点后至少一位数字",
+   "regression": [
+    "examples/json/json_strict_wbtest.mbt",
+    "examples/json/json_differential_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D14",
+   "title": "JSON 字符串接受裸控制字符（TAB/LF/0x01）",
+   "severity": "critical",
+   "status": "closed",
+   "source": "oracle:json-differential",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "字符串主体 catch-all 分支未排除 U+0000..U+001F",
+   "regression": [
+    "examples/json/json_strict_wbtest.mbt",
+    "examples/json/json_differential_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D15",
+   "title": "URI scheme 未校验字符集（接受 1http、ht tp）",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:bytefuzz",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "uri_scheme 用「冒号前任意字符」，未实现 ALPHA *( ALPHA / DIGIT / +-. )",
+   "regression": [
+    "examples/http/http_strict_wbtest.mbt",
+    "examples/http/http_bytefuzz_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D16",
+   "title": "URI host 接受空格/控制符/分隔符（a@b、exa mple.com）",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:bytefuzz",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "uri_host 只排除 : / ? #，未限制空白、控制字符与保留分隔符",
+   "regression": [
+    "examples/http/http_strict_wbtest.mbt",
+    "examples/http/http_bytefuzz_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D17",
+   "title": "越界端口被静默降级为 None（:999999 等价于没有端口）",
+   "severity": "critical",
+   "status": "closed",
+   "source": "oracle:bytefuzz",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "uri_port 在 try_parse_int 失败时返回 None，既未拒绝也未报告",
+   "regression": [
+    "examples/http/http_strict_wbtest.mbt",
+    "examples/http/http_bytefuzz_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D18",
+   "title": "Header 名不符合 RFC 7230 token 文法（接受空格、@、逗号、引号）",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:bytefuzz",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "parse_header 只排除 : 与 CR/LF",
+   "regression": [
+    "examples/http/http_strict_wbtest.mbt",
+    "examples/http/http_bytefuzz_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D19",
+   "title": "Header 值接受 C0 控制字符（除 HTAB）",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:bytefuzz",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "header value 只排除 CR/LF，允许 0x01..0x1F 注入",
+   "regression": [
+    "examples/http/http_strict_wbtest.mbt",
+    "examples/http/http_bytefuzz_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D20",
+   "title": "parse_uri_string 使用前缀语义，尾部垃圾被静默忽略",
+   "severity": "critical",
+   "status": "closed",
+   "source": "oracle:bytefuzz",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "便捷函数调用 Parser::parse 而非 parse_full，校验语义不成立",
+   "regression": [
+    "examples/http/http_strict_wbtest.mbt",
+    "examples/http/http_bytefuzz_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D21",
+   "title": "Header 冒号后强制单空格，合法请求 Host:x 被拒",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:bytefuzz",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "parse_header 用 char(' ') 而非 RFC 7230 的 OWS（0*SP / 0*HTAB）",
+   "regression": [
+    "examples/http/http_strict_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D22",
+   "title": "Content-Length 十进制累加在 Int 上回绕（9999999999 → 1410065407）",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:framing",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "先累加后比较上限，Int 已溢出回绕；且错误类型变成 BodyLengthMismatch",
+   "regression": [
+    "examples/http/http_framing_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D23",
+   "title": "无嵌套深度上限，2000 层数组打穿 wasm 栈",
+   "severity": "major",
+   "status": "closed",
+   "source": "oracle:scale",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "value/array_/object_ 递归无深度参数，栈深度由输入决定",
+   "regression": [
+    "examples/json/json_scale_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D24",
+   "title": "chunked 未先判 chunk size 溢出（FFFFFFFF）",
+   "severity": "minor",
+   "status": "closed",
+   "source": "oracle:framing",
+   "escaped": false,
+   "opened": "2026-12-07",
+   "closed": "2026-12-07",
+   "root_cause": "十六进制累加得到负数后未检查，直接参与边界比较",
+   "regression": [
+    "examples/http/http_framing_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D25",
+   "title": "advance_by 的 line/column 从未被断言（变异 M17/M18 存活）",
+   "severity": "minor",
+   "status": "closed",
+   "source": "mutation:M17,M18",
+   "escaped": false,
+   "opened": "2026-12-08",
+   "closed": "2026-12-08",
+   "root_cause": "advance_by 改为一次扫描后，测试只断言了最终 offset 与 remaining，行列账本（换行计数、列号重置为 1）没有断言点，所以\"把换行符判成 \\r\"和\"列号从 0 起\"两种注入都能活下来",
+   "regression": [
+    "core/advance_by_wbtest.mbt"
+   ]
+  },
+  {
+   "id": "D26",
+   "title": "diff coverage 门禁复用陈旧覆盖率报告，给出假结论（80% vs 真实 100%）",
+   "severity": "minor",
+   "status": "closed",
+   "source": "gate-review:0.6.2",
+   "escaped": false,
+   "opened": "2026-12-09",
+   "closed": "2026-12-09",
+   "root_cause": "check_diff_coverage.mjs 只在报告文件缺失或显式 --refresh 时重采；.cov/coveralls.json 是两天前的，行号与命中信息都对不上当前源码，于是把 22/22=100% 算成 4/5=80%（恰好压线通过，掩盖了真实情况）",
+   "regression": [
+    "scripts/check_diff_coverage.mjs（报告 mtime 早于任何 .mbt 即自动重采）"
+   ]
+  }
+ ]
 }

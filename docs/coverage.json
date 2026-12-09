@@ -1,6 +1,6 @@
 {
   "schema": "coverage-truth@1",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "source": {
     "coverage": "node scripts/check_coverage.mjs --skip-test (moon coverage report -f full_summary)",
     "tests": "moon test --target all --warn-list +73 --deny-warn",
@@ -42,5 +42,6 @@
       "sequence"
     ]
   },
-  "ci_jobs": 8
+  "ci_jobs": 8,
+  "note": "tests/mutation 未刷新（使用了 --skip-test）；覆盖率已更新"
 }

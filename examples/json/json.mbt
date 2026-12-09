@@ -530,14 +530,18 @@ fn parse_array_tail(
   depth : Int32,
 ) -> @core.ParseResult[Array[JValue]] {
   let items = acc
+  // 语法对象是无状态的纯值：把它们提到循环外，一个数组只构造一次。
+  // 原实现每个元素都重建一遍 value_at(depth+1)（含整棵 choice 闭包）与 ws()。
+  let ws_parser = ws()
+  let value_parser = value_at(depth + 1)
   let mut current = state
   while true {
-    ignore((ws().run)(current))
+    ignore((ws_parser.run)(current))
     match current.peek() {
       Some(',') => {
         current.advance_one()
-        ignore((ws().run)(current))
-        match (value_at(depth + 1).run)(current) {
+        ignore((ws_parser.run)(current))
+        match (value_parser.run)(current) {
           @core.Failure(err) => return @core.Failure(err)
           @core.Success(v, st) => {
             items.push(v)
@@ -611,14 +615,16 @@ fn parse_object_tail(
   depth : Int32,
 ) -> @core.ParseResult[Array[(String, JValue)]] {
   let pairs = acc
+  let ws_parser = ws()
+  let pair_parser = pair_(depth + 1)
   let mut current = state
   while true {
-    ignore((ws().run)(current))
+    ignore((ws_parser.run)(current))
     match current.peek() {
       Some(',') => {
         current.advance_one()
-        ignore((ws().run)(current))
-        match (pair_(depth + 1).run)(current) {
+        ignore((ws_parser.run)(current))
+        match (pair_parser.run)(current) {
           @core.Failure(err) => return @core.Failure(err)
           @core.Success(p, st) => {
             pairs.push(p)
@@ -646,16 +652,19 @@ fn parse_object_tail(
 ///|
 /// Parse a key-value pair: `"key": value`
 fn pair_(depth : Int32) -> @core.Parser[(String, JValue)] {
+  let ws_parser = ws()
+  let string_parser = string_()
+  let value_parser = value_at(depth)
   @core.Parser::of(fn(state) {
-    match (string_().run)(state) {
+    match (string_parser.run)(state) {
       @core.Failure(err) => @core.Failure(err)
       @core.Success(JStr(key), st1) => {
-        ignore((ws().run)(st1))
+        ignore((ws_parser.run)(st1))
         match st1.peek() {
           Some(':') => {
             st1.advance_one()
-            ignore((ws().run)(st1))
-            match (value_at(depth).run)(st1) {
+            ignore((ws_parser.run)(st1))
+            match (value_parser.run)(st1) {
               @core.Failure(err) => @core.Failure(err)
               @core.Success(val_, st2) => @core.Success((key, val_), st2)
             }
@@ -679,9 +688,14 @@ fn pair_(depth : Int32) -> @core.Parser[(String, JValue)] {
 /// Parse a complete JSON string into a `JValue`.
 #warnings("-result_error_return")
 pub fn parse(input : String) -> Result[JValue, @core.ParseError] noraise {
-  let p = @sequence.bind(ws(), fn(_) {
-    @sequence.bind(value(), fn(v) {
-      @sequence.bind(ws(), fn(_) {
+  // 文法每次调用构造一遍：实测（docs/performance_report.md 五点七）把整条文法缓存成
+  // 单例只让标量快 30%，却让对象/数组慢 10~18%，所以不缓存。真正的成本在每个元素
+  // 重建 value_at(depth+1) / pair_(depth+1)，已在 parse_*_tail 里提到循环外。
+  let ws_parser = ws()
+  let value_parser = value()
+  let p = @sequence.bind(ws_parser, fn(_) {
+    @sequence.bind(value_parser, fn(v) {
+      @sequence.bind(ws_parser, fn(_) {
         @sequence.map(@char.end_of_input(), fn(_) { v })
       })
     })

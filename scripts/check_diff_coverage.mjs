@@ -17,7 +17,15 @@
 //
 // 退出码：0 达标；1 未达标或有执行错误
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  statSync,
+  readdirSync,
+} from 'node:fs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
@@ -78,8 +86,46 @@ for (const line of diff.split(/\r?\n/)) {
 }
 
 // ---- 2. 覆盖率数据 ----
+// 复用旧报告会给出假结论：2026-12-09 那次因为 .cov/coveralls.json 是两天前的，
+// 报告里显示 80%（4/5），刷新后其实是 100%（22/22）。所以报告比任何 .mbt 旧就重采。
 const covPath = join(ROOT, '.cov/coveralls.json');
-if (refresh || !existsSync(covPath)) {
+const newestSourceMtime = (() => {
+  let newest = 0;
+  const skip = new Set(['.git', '.cov', '.moon', 'target', 'node_modules', '_build']);
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (skip.has(e.name)) continue;
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        walk(p);
+      } else if (e.name.endsWith('.mbt')) {
+        try {
+          newest = Math.max(newest, statSync(p).mtimeMs);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
+  walk(ROOT);
+  return newest;
+})();
+const staleReport = (() => {
+  if (!existsSync(covPath)) return true;
+  try {
+    return statSync(covPath).mtimeMs < newestSourceMtime;
+  } catch {
+    return true;
+  }
+})();
+if (staleReport && !refresh) console.log('覆盖率报告比源码旧，正在重新采集...');
+if (refresh || staleReport) {
   tryRun('moon coverage clean');
   run('moon test --enable-coverage --target native');
   mkdirSync(dirname(covPath), { recursive: true });
