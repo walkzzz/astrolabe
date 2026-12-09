@@ -12,7 +12,7 @@
 | 覆盖率门槛 | `scripts/check_coverage.mjs`（core = 100%，library = 100%，native 口径） | 同上 |
 | 覆盖率矩阵 | `docs/coverage-matrix.json` | `scripts/check_coverage_matrix.mjs`（四后端各 100%） |
 | 性能预算 | `docs/perf-budget.json` | `scripts/check_perf.mjs`（比值 + 基线×10 上限） |
-| 文档断言 | `scripts/check_docs.mjs`（A1–A12） | 同上 |
+| 文档断言 | `scripts/check_docs.mjs`（A1–A13） | 同上 |
 
 改数字先改 `docs/coverage.json`，再跑 `node scripts/sync_pages.mjs --check` 找出所有漂移点。
 覆盖率数字由 `check_coverage.mjs` 跑完自动回写，不要手抄。
@@ -59,18 +59,28 @@ perf（比值 + 上限）/ mutation（23/23 KILLED）/ pages（结构 + 11 导�
 ## 5. 发布后验证
 
 ```sh
-moon update && moon search "walkzzz/astrolabe"     # 不 update 会看到旧版本
+node scripts/verify_published.mjs          # 默认验 moon.mod 里的版本，约 30 秒
+node scripts/verify_published.mjs --skip-install   # 只查 metadata，不装包
 ```
 
-某版本若在 registry 上长时间不出现，先 `moon update` 再查，不要重发（重复版本号会 409）。
+一条命令替代原先那两条手工核对（`moon search` + 手看 `build_status`），六项判据：
 
-另外核对 mooncakes 元数据（license / supported-targets / 构建状态）：
+| 判据 | 内容 |
+|---|---|
+| PUB1 | registry 元数据可访问，`module` 与 moon.mod 的 `name` 一致 |
+| PUB2 | 目标版本在 `versions` 里且未被 yank |
+| PUB3 | `latest_version` 指向目标版本（否则是"发布成功但索引没跟过去"） |
+| PUB4 | 目标版本 `build_status = success` |
+| PUB5 | metadata 与本地 moon.mod 一致：license / readme / repository / description / keywords |
+| PUB6 | 端到端：临时模块 `moon add walkzzz/astrolabe@x.y.z` → 写一个消费者包 → `moon run` 输出正确 |
 
-```sh
-curl https://mooncakes.io/api/v0/modules/walkzzz/astrolabe
-```
+全过才写 `docs/published.json`（schema `published@1`，含 checksum 与 published_at）；
+有一项红就退出 1 且**不写快照**，避免"失败状态被存成真值"。`check_docs` 的 A13 会盯住这份快照：
+版本与 moon.mod 不一致、或 `ok` 不是 true，都算红。所以升版之后要重跑一次本脚本再提交。
 
-返回里 `build_status` 从 `queued` 走到 `success` 才算真正上架可下载。
+2026-12-09 实测：registry 的 `latest_version` 仍是 **0.6.0**，0.6.1 / 0.6.2 从未发布（`moon add` 直接报
+`Module walkzzz/astrolabe has no version 0.6.2`）。仓库里的版本号跑在 registry 前面，这正是本脚本要暴露的事。
+某版本若长时间不出现，先 `moon update` 再查，不要重发（重复版本号会 409）。
 
 CI：push 后等 11 个 job 全绿；Pages job 会同步部署 `docs/`。
 若 quality job 红在 `check_pages` 的版本断言，说明 `docs/index.html` 的
@@ -101,3 +111,5 @@ CI：push 后等 11 个 job 全绿；Pages job 会同步部署 `docs/`。
 | dry-run 报 `moon check` 失败 | 打包后的代码在新环境编译不过 | 本地 `moon check --deny-warn --target all` 复现 |
 | `Server status: 409` | 该版本号已存在 | 升版后重发，不要复用版本号 |
 | 上架后 `build_status: failed` | registry 侧构建失败 | 看 mooncakes 构建日志，本地用 `moon add walkzzz/astrolabe@x.y.z` 复现 |
+| `moon add` 报 `has no version x.y.z` | 没发布成功，或索引还没更新 | `node scripts/verify_published.mjs` 看清是 PUB2 还是 PUB3 红 |
+| `Lexing error at 0..3`（moon.mod/moon.pkg） | 文件带 UTF-8 BOM（Windows 编辑器常见） | 存成无 BOM UTF-8；`check_package.mjs` 的 PKG9 会提前拦 |

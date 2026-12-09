@@ -222,6 +222,34 @@ const ASSERTIONS = [
     },
   },
 
+  {
+    id: 'A13', desc: '打包/发布快照不落后于 moon.mod（docs/package.json / docs/published.json）',
+    async run(root) {
+      const mod = await read('moon.mod', root);
+      const version = (mod.match(/^\s*version\s*=\s*"([^"]+)"/m) || [])[1];
+      if (!version) throw new Error('moon.mod 里找不到 version');
+      const seen = {};
+      for (const file of ['docs/package.json', 'docs/published.json']) {
+        let raw;
+        try {
+          raw = await read(file, root);
+        } catch {
+          seen[file] = 'absent';
+          continue;
+        }
+        const snap = JSON.parse(raw);
+        if (snap.ok !== true) {
+          throw new Error(`${file}: ok=${snap.ok}（快照记着失败状态，说明生成它的门禁当时是红的）`);
+        }
+        if (snap.version !== version) {
+          throw new Error(`${file}: version=${snap.version} != moon.mod ${version}（版本动了但快照没重生成）`);
+        }
+        seen[file] = snap.version;
+      }
+      return { moonMod: version, snapshots: seen };
+    },
+  },
+
 ];
 
 // ---- 主流程 ----
@@ -321,6 +349,19 @@ async function selfTest() {
     const a2u = okRunU.results.find((a) => a.id === 'A2');
     if (!a2u || !a2u.ok) throw new Error('ST9: expected A2 to PASS with a non-empty [Unreleased] section');
     out.push('ST9: OK (A2 accepted a non-empty [Unreleased] head)');
+
+    // 负向：打包快照的版本落后于 moon.mod（0.4.0 vs 0.5.0）→ A13 必须红
+    await writeFile(path.join(tmp, 'docs', 'package.json'),
+      JSON.stringify({ schema: 'package@1', version: '0.4.0', ok: true }));
+    await assertThrows('ST10', tmp, 'A13');
+
+    // 正向：快照版本对齐、ok=true → A13 必须绿
+    await writeFile(path.join(tmp, 'docs', 'package.json'),
+      JSON.stringify({ schema: 'package@1', version: '0.5.0', ok: true }));
+    const okRunP = await runAssertions(tmp);
+    const a13 = okRunP.results.find((x) => x.id === 'A13');
+    if (!a13 || !a13.ok) throw new Error('ST11: expected A13 to PASS on aligned snapshot');
+    out.push('ST11: OK (A13 passed on aligned package snapshot)');
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

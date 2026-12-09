@@ -5,9 +5,9 @@
   "version": "0.6.2",
   "license": "MIT",
   "zip": "walkzzz-astrolabe-0.6.2.zip",
-  "zipBytes": 317423,
-  "entries": 160,
-  "uncompressedBytes": 898764,
+  "zipBytes": 329117,
+  "entries": 163,
+  "uncompressedBytes": 926189,
   "checks": [
     {
       "id": "PKG1",
@@ -39,6 +39,10 @@
     },
     {
       "id": "PKG8",
+      "ok": true
+    },
+    {
+      "id": "PKG9",
       "ok": true
     }
   ],

@@ -5,7 +5,7 @@
 // 不说明 registry 会接受这份包 —— moon.mod 的 metadata 字段、LICENSE/README 是否随包、
 // 每个 .mbt 是否都进了 zip、包里有没有混进 _build 之类的垃圾，全都是发布当天才会暴露。
 //
-// 判据（PKG1–PKG8）：
+// 判据（PKG1–PKG9）：
 //   PKG1 `moon package` 退出码 0（--reuse 时改为校验已有 zip 是否比所有源文件新）
 //   PKG2 zip 可解析、条目数 > 0
 //   PKG3 根目录有 moon.mod / LICENSE / README.md
@@ -14,6 +14,8 @@
 //   PKG6 无 _build/、.git/、.cov/、node_modules/ 前缀
 //   PKG7 体量上限（未压缩 ≤ 4 MiB、条目 ≤ 300），抓"误把大文件打进包"
 //   PKG8 无 0 字节条目
+//   PKG9 源文件无 UTF-8 BOM —— Windows 编辑器存盘带 BOM 时 `moon` 直接报
+//        "Lexing error at 0..3"，且报错点看着像与内容无关，排起来很费时间
 //
 // 用法：
 //   node scripts/check_package.mjs            # 跑 moon package 后校验（约 50 秒）
@@ -35,7 +37,7 @@ const FORBIDDEN_PREFIXES = ['_build/', '.git/', '.cov/', 'node_modules/'];
 const argv = process.argv.slice(2);
 const REUSE = argv.includes('--reuse');
 const JSON_OUT = argv.includes('--json');
-const MOON = process.platform === 'win32' ? 'moon.cmd' : 'moon';
+const MOON = process.platform === 'win32' ? 'moon' : 'moon';
 
 function readMoonMod() {
   const text = readFileSync(join(ROOT, 'moon.mod'), 'utf8');
@@ -101,6 +103,18 @@ function newestMtime(files) {
   return t;
 }
 
+// `moon` 的解析器不接受 UTF-8 BOM（实测 `moon add` 时报 "Lexing error at 0..3"），
+// 而 Windows 编辑器很容易在存盘时加上它。这里把 moon.mod 与所有源文件都扫一遍。
+function bomViolations() {
+  const targets = ['moon.mod', ...listSources()];
+  const bad = [];
+  for (const f of targets) {
+    const head = readFileSync(join(ROOT, f)).subarray(0, 3);
+    if (head.length === 3 && head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) bad.push(f);
+  }
+  return bad;
+}
+
 const mod = readMoonMod();
 const results = [];
 const add = (id, desc, ok, evidence) => results.push({ id, desc, ok, evidence });
@@ -109,8 +123,9 @@ const zipName = `${(mod.name || 'unknown').replace('/', '-')}-${mod.version || '
 const zipPath = join(ZIP_DIR, zipName);
 const sources = listSources();
 
-// PKG2–PKG8 是纯函数：给定 zip 条目与源文件清单就能判定，因此可以脱离 `moon package` 自测。
-function evaluate(entries, sources, modMeta) {
+// PKG2–PKG9 是纯函数：给定 zip 条目、源文件清单与 BOM 违例列表就能判定，
+// 因此可以脱离 `moon package` 自测。
+function evaluate(entries, sources, modMeta, bomViolations = []) {
   const out = [];
   const push = (id, desc, ok, evidence) => out.push({ id, desc, ok, evidence });
   const names = new Set(entries.map((e) => e.name));
@@ -153,6 +168,10 @@ function evaluate(entries, sources, modMeta) {
 
   const zeros = entries.filter((e) => e.uncompressed === 0).map((e) => e.name);
   push('PKG8', '无 0 字节条目', zeros.length === 0, { zeroByte: zeros.slice(0, 8) });
+
+  push('PKG9', '源文件无 UTF-8 BOM', bomViolations.length === 0, {
+    offending: bomViolations.slice(0, 8),
+  });
   return out;
 }
 
@@ -174,10 +193,11 @@ if (argv.includes('--self-test')) {
     ['empty metadata', healthy, srcs, { ...meta, license: '' }, false],
     ['zero-byte entry', [...healthy, { name: 'char/char.mbt', uncompressed: 0 }], srcs, meta, false],
     ['bloated (> 4 MiB)', [...healthy, { name: 'docs/big.bin', uncompressed: MAX_UNCOMPRESSED + 1 }], srcs, meta, false],
+    ['BOM in moon.mod', healthy, srcs, meta, false, ['moon.mod']],
   ];
   let bad = 0;
-  for (const [label, entries, s, m, want] of cases) {
-    const res = evaluate(entries, s, m);
+  for (const [label, entries, s, m, want, bom] of cases) {
+    const res = evaluate(entries, s, m, bom ?? []);
     const got = res.every((r) => r.ok);
     const ok = got === want;
     if (!ok) bad++;
@@ -217,7 +237,7 @@ if (!existsSync(zipPath)) {
     parseError = e.message;
   }
 
-  for (const r of evaluate(entries, sources, mod)) {
+  for (const r of evaluate(entries, sources, mod, bomViolations())) {
     if (r.id === 'PKG2') r.evidence = { ...r.evidence, zip: zipName, zipBytes: buf.length, error: parseError || undefined };
     results.push(r);
   }

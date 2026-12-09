@@ -63,7 +63,7 @@ _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Ang
   - **复杂度**：`scripts/check_scale.mjs` 实测输入 ×4 → 耗时 ×4.09（advisory），另加 500 层嵌套 / 1 MiB / 10 万元素的正确性用例。
 - 覆盖率不只看 native：`scripts/check_coverage_matrix.mjs` 对 native / js / wasm / wasm-gc 四个后端各跑一遍行覆盖，都是 655/655。
 - 性能回退有门禁：`scripts/check_perf.mjs` 用**同轮比值**（`char_1000/char_100` 等 11 条，防 O(n²)）+ `commit` 优势下限 + 基线×10 上限，`--self-test` 证明门禁真的会红。
-- 发布包本身也有门禁：`scripts/check_package.mjs` 跑 `moon package` 后验八项——zip 可解析、`moon.mod` metadata 齐、仓库每个 `.mbt`/`moon.pkg` 都进包、无 `_build` 垃圾、未压缩 ≤ 4 MiB，`--self-test` 用合成条目证明会红。
+- 发布包本身也有门禁：`scripts/check_package.mjs` 跑 `moon package` 后验九项——zip 可解析、`moon.mod` metadata 齐、仓库每个 `.mbt`/`moon.pkg` 都进包、无 `_build` 垃圾、未压缩 ≤ 4 MiB，`--self-test` 用合成条目证明会红。发布后再用 `scripts/verify_published.mjs` 从 registry 真装一遍（`moon add` + 消费者包 + `moon run`），把"上架了但装不下来"挡在验收前。
 - 缺陷台账 26 条（逃逸 7、挂载率 100%、逃逸率 26.9%）。方法与阈值见 [docs/testing-strategy.md](docs/testing-strategy.md)、[docs/test-control-system.md](docs/test-control-system.md)。
 
 ## 🚀 快速开始

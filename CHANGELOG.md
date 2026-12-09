@@ -24,6 +24,12 @@ All notable changes to this project will be documented in this file.
   `~/.moon/lib/core/moon.mod` 是否存在，缺失则清掉 `~/.moon/lib/core` 重装一次，仍缺才
   `::error::` 并打印目录诊断。此前 10 个 job 各自复制三行安装命令，谁都不验证 core 是否落地。
 
+### Added（发布侧）
+
+- **`scripts/verify_published.mjs`**：发布后验证。原 §5 只是 `moon search` + 手看 `build_status` 两条手工命令，恰恰漏掉最容易出事的地方——包上架了但装不下来、装下来编译不过、metadata 与本地 moon.mod 不一致、latest_version 还停在老版本。六项判据 PUB1–PUB6，其中 PUB6 在临时模块里 `moon add` → 写消费者包 → `moon run`，全过才写 `docs/published.json`，红则不写（不把失败存成真值）。
+- **`check_docs.mjs` A13**：`docs/package.json` / `docs/published.json` 的 version 必须等于 moon.mod 且 ok=true，防止升版后快照悄悄过期；配套 ST10/ST11 正负向自测。
+- **`check_package.mjs` PKG9**：源文件无 UTF-8 BOM。Windows 编辑器存盘带 BOM 时 `moon` 直接报 `Lexing error at 0..3`（本轮实测复现），报错点看着和内容无关，排起来很费时间。
+
 ### Changed
 
 - `docs/release.md` 的全量清单从 9 项更新为 17 项（含 `package`），并修掉"native 239 / 12 变异点 / core ≥ 90% / 8 个 job"
@@ -34,6 +40,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **registry 上的版本落后于仓库**：2026-12-09 实测 mooncakes 的 `latest_version` 仍是 0.6.0，0.6.1 / 0.6.2 从未发布（`moon add walkzzz/astrolabe@0.6.2` 报 `has no version 0.6.2`）。这不是代码缺陷，但"线上可安装版本"与 README/Pages 声称的版本不一致，属于发布侧真问题：`moon publish` 需人工执行，`verify_published.mjs` 就是为这类不一致准备的。
 - **文档里的门槛数字过期**：`AGENTS.md`、`docs/release.md`、`docs/assessment.md` 三处还写着 "core ≥ 90%"，
   实际早已是 100%；README 的缺陷台账条数写着 24，实际 26。
 - **CI 把工具链问题报成测试失败**：0.6.2 的 run（`48238910702`）里 `moon test --target js` 直接 255，
