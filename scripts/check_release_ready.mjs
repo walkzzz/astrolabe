@@ -24,6 +24,7 @@ const steps = [
   { id: 'pages_numbers', what: '页面/徽章/评估数字 = docs/coverage.json', cmd: ['node', 'scripts/sync_pages.mjs', '--check'], slow: false },
   { id: 'fmt', what: 'moon fmt --check', cmd: ['moon', 'fmt', '--check'], slow: false },
   { id: 'check', what: 'moon check --deny-warn --target all（四目标零警告）', cmd: ['moon', 'check', '--deny-warn', '--target', 'all'], slow: true },
+  { id: 'package', what: '打包门禁：moon package 八项断言（完整性 / metadata / 无垃圾 / 体量）', cmd: ['node', 'scripts/check_package.mjs'], slow: true },
   { id: 'test', what: 'moon test --target native（390）', cmd: ['moon', 'test', '--target', 'native'], slow: true },
   { id: 'oracles', what: '九类 oracle 在线（差分 / 字节模糊 / 代数律 / framing / 规模 / 跨语言）', cmd: ['node', 'scripts/check_oracles.mjs'], slow: false },
   { id: 'cross', what: '跨语言差分：380 条语料与 Node JSON.parse 判定+语义一致', cmd: ['node', 'scripts/cross_json_diff.mjs'], slow: true },

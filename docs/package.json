@@ -1,0 +1,46 @@
+{
+  "schema": "package@1",
+  "updated": "2026-12-09",
+  "name": "walkzzz/astrolabe",
+  "version": "0.6.2",
+  "license": "MIT",
+  "zip": "walkzzz-astrolabe-0.6.2.zip",
+  "zipBytes": 317423,
+  "entries": 160,
+  "uncompressedBytes": 898764,
+  "checks": [
+    {
+      "id": "PKG1",
+      "ok": true
+    },
+    {
+      "id": "PKG2",
+      "ok": true
+    },
+    {
+      "id": "PKG3",
+      "ok": true
+    },
+    {
+      "id": "PKG4",
+      "ok": true
+    },
+    {
+      "id": "PKG5",
+      "ok": true
+    },
+    {
+      "id": "PKG6",
+      "ok": true
+    },
+    {
+      "id": "PKG7",
+      "ok": true
+    },
+    {
+      "id": "PKG8",
+      "ok": true
+    }
+  ],
+  "ok": true
+}

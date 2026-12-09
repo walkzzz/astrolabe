@@ -136,6 +136,7 @@
 | G17 | 复杂度 | `node scripts/check_scale.mjs` | 4× 输入耗时不超 8×，写 `docs/scale.json` | 每次 push/PR | advisory |
 | G18 | 覆盖率矩阵 | `node scripts/check_coverage_matrix.mjs` | 四后端各 core = 100%，写 `docs/coverage-matrix.json` | 每次 push/PR | 阻断 |
 | G19 | 性能回退 | `node scripts/check_perf.mjs` | 同轮比值不越界（O(n²) 探测）+ commit 优势 ≥ 8× + 基线×10 上限，写 `docs/perf-gate.json` | 每次 push/PR | 阻断 |
+| G20 | 打包 | `node scripts/check_package.mjs` | `moon package` 产出可解析；`moon.mod` metadata 齐（name/version/readme/license/description）；仓库每个 `.mbt`/`moon.pkg` 都进包；无 `_build`/`.git` 垃圾；未压缩 ≤ 4 MiB；写 `docs/package.json` | 每次 push/PR | 阻断 |
 
 ### 4.2 渐进收紧原则
 

@@ -116,6 +116,7 @@ Astrolabe 定位：**位置感知（line:column:offset）+ 显式 commit/alt 回
 | 覆盖率门槛 | core = 100% | ✅ | `node scripts/check_coverage.mjs`（100%） |
 | 覆盖率矩阵 | 四后端各 100% | ✅ | `node scripts/check_coverage_matrix.mjs` → `docs/coverage-matrix.json` |
 | 性能回退 | 比值不越界 + 无 10 倍级崩塌 | ✅ | `node scripts/check_perf.mjs` → `docs/perf-gate.json` |
+| 打包 | 包完整 + metadata 齐 + 未压缩 ≤ 4 MiB | ✅ | `node scripts/check_package.mjs` → `docs/package.json` |
 | 形式化 | 7 goals | ✅ | `moon prove`（WSL + Z3） |
 | 变异 | 23 点全 KILLED | ✅ | `node scripts/mutation_test.mjs`（2026-12-08 实测 23/23） |
 | 基准 | 52 项 | ✅ | `moon bench --target native benchmarks/` |

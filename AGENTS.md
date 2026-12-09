@@ -10,6 +10,7 @@ MoonBit 位置感知解析器组合子库（参考 OCaml Angstrom，MIT）。主
 - `node scripts/check_coverage.mjs` — 覆盖率门槛（core = 100%，native 口径）
 - `node scripts/check_coverage_matrix.mjs` — 四后端行覆盖率矩阵（native / js / wasm / wasm-gc 各 100%）
 - `node scripts/check_perf.mjs` — 性能门禁：机器无关比值（防 O(n²)）+ 基线×10 上限；`--self-test` 自检
+- `node scripts/check_package.mjs` — 打包门禁：`moon package` 八项断言（完整性 / metadata / 无垃圾 / 体量）
 - `node scripts/mutation_test.mjs` — 23 变异点全 KILLED（`SKIPPED` 也算失败）
 - `node scripts/metrics.mjs --check` — 缺陷台账：挂载率 100% / 逃逸率不升 / 0 blocker
 - `node scripts/check_diff_coverage.mjs` — 变更覆盖率 ≥ 80%（只测新增行，PR 硬门禁）
@@ -28,7 +29,7 @@ MoonBit 位置感知解析器组合子库（参考 OCaml Angstrom，MIT）。主
 - `roadmap.md` — vNext 竞争力路线图（v0.4.0 错误聚合 ✅ / v0.5.0 ParserLike ✅ / v0.6.0 性能+基准 / v0.7.0 Playground）
 - `formal-spec.md` — 形式化验证规范（与 proof/proof.mbt 一一对应）
 - `testing-strategy.md` — 系统测试方案：不变量 I1–I7、缺陷矩阵 D1–D11、边界清单、验收标准
-- `test-control-system.md` — 测试工程控制论：标准/度量/门禁/反馈四环、G1–G14 门禁矩阵
+- `test-control-system.md` — 测试工程控制论：标准/度量/门禁/反馈四环、G1–G20 门禁矩阵
 - `iteration-playbook.md` — 反馈驱动迭代：双引擎、六步闭环、RICE + 风险优先、复盘模板
 - `defects.json` / `metrics.json` / `diff-coverage.json` / `flaky.json` — 机读真值与度量快照
 

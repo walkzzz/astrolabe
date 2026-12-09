@@ -39,10 +39,10 @@ node scripts/check_release_ready.mjs --skip-slow   # 快跑（约 1 分钟，日
 node scripts/check_release_ready.mjs               # 全量（含 check/test/coverage/mutation/pages，发布前必跑）
 ```
 
-全量清单（16 项）：version / docs / pages_numbers / fmt / check（四目标零警告）/
-test（native 390）/ oracles / cross（跨语言差分）/ scale / metrics / diff_cov / flaky（3 轮）/
-coverage_matrix（四后端各 100%，native 口径由它覆盖）/ perf（比值 + 上限）/ mutation（23/23 KILLED）/
-pages（结构 + 11 导出语义）。
+全量清单（17 项）：version / docs / pages_numbers / fmt / check（四目标零警告）/
+package（`moon package` 八项断言）/ test（native 390）/ oracles / cross（跨语言差分）/ scale /
+metrics / diff_cov / flaky（3 轮）/ coverage_matrix（四后端各 100%，native 口径由它覆盖）/
+perf（比值 + 上限）/ mutation（23/23 KILLED）/ pages（结构 + 11 导出语义）。
 
 任一项红则不得发布。CI 的 11 个 job 与本清单同源，但 CI 不替代本地全量：CI 的 coverage
 只在 push 后跑，本地先跑能省一轮红灯。`--skip-slow` 约 1 分钟，全量约 3 小时（变异与四后端覆盖率是大头）。

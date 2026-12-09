@@ -29,6 +29,8 @@ jobs:
         run: moon fmt --check
       - name: moon check --deny-warn --target all
         run: moon check --deny-warn --target all
+      - name: Package gate (moon package)
+        run: node scripts/check_package.mjs
       - name: .mbti contract drift
         run: |
           moon info

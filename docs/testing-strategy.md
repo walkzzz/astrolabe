@@ -158,6 +158,7 @@ node scripts/cross_json_diff.mjs           # 跨语言差分：380 条语料 vs 
 node scripts/check_scale.mjs               # 复杂度 advisory（4× 输入 → 写 docs/scale.json）
 node scripts/check_coverage_matrix.mjs     # 四后端行覆盖率矩阵（native/js/wasm/wasm-gc）
 node scripts/check_perf.mjs                # 性能回退门禁（比值 + 上限；--self-test 自检）
+node scripts/check_package.mjs            # 打包门禁（moon package 八项断言；--self-test 自检）
 node scripts/mutation_test.mjs             # 变异门禁（23/23）
 node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸率
 
