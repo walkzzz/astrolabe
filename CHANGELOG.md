@@ -18,18 +18,26 @@ All notable changes to this project will be documented in this file.
   `alt_nocommit/alt_with_commit ≥ 8`（commit 的反回溯收益不能消失）、8 条基线×10 的数量级上限。
   快照写 `docs/perf-gate.json`；`--self-test` 用合成数据验证门禁会红。
 - **`docs/perf-budget.json`**：比值/优势/上限的预算表，与脚本分离，改动可 review。
-- CI 新增 `coverage-matrix` 与 `perf` 两个 job（共 15 个）；`check_release_ready.mjs` 纳入这两步。
+- CI 新增 `coverage-matrix` 与 `perf` 两个 job（共 11 个）；`check_release_ready.mjs` 纳入这两步。
+- **`scripts/ci/install_moonbit.sh`**：CI 统一的工具链安装入口。装完显式校验
+  `~/.moon/lib/core/moon.mod` 是否存在，缺失则清掉 `~/.moon/lib/core` 重装一次，仍缺才
+  `::error::` 并打印目录诊断。此前 10 个 job 各自复制三行安装命令，谁都不验证 core 是否落地。
 
 ### Changed
 
-- `docs/release.md` 的全量清单从 9 项更新为 18 项，并修掉"native 239 / 12 变异点 / core ≥ 90% / 8 个 job"
+- `docs/release.md` 的全量清单从 9 项更新为 16 项，并修掉"native 239 / 12 变异点 / core ≥ 90% / 8 个 job"
   等过期数字；`docs/assessment.md`、`docs/testing-strategy.md`、`docs/test-control-system.md`（新增 G18/G19）、
   `AGENTS.md`、README 同步。
+- CI 里 10 处重复的安装三行换成 `bash scripts/ci/install_moonbit.sh`（仍由 `nick-fields/retry` 包裹）；
+  新增 `.gitattributes` 固定 `*.sh` 为 LF，避免 Windows 上提交后带 CRLF 进 Linux runner。
 
 ### Fixed
 
 - **文档里的门槛数字过期**：`AGENTS.md`、`docs/release.md`、`docs/assessment.md` 三处还写着 "core ≥ 90%"，
   实际早已是 100%；README 的缺陷台账条数写着 24，实际 26。
+- **CI 把工具链问题报成测试失败**：0.6.2 的 run（`48238910702`）里 `moon test --target js` 直接 255，
+  根因是 `~/.moon/lib/core` 缺 `moon.mod`（`Cannot inject the standard library moonbitlang/core`），
+  与仓库代码无关。现由安装脚本前置校验并重装，同类故障会在 install 步骤就暴露。
 
 ## [0.6.2] - 2026-12-09
 

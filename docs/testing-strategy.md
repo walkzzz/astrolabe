@@ -160,6 +160,9 @@ node scripts/check_coverage_matrix.mjs     # 四后端行覆盖率矩阵（nativ
 node scripts/check_perf.mjs                # 性能回退门禁（比值 + 上限；--self-test 自检）
 node scripts/mutation_test.mjs             # 变异门禁（23/23）
 node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸率
+
+# CI 专用（本地一般直接用已装好的工具链，不必跑）
+bash scripts/ci/install_moonbit.sh         # 装 moon + 校验 ~/.moon/lib/core 清单，缺则重装一次
 ```
 
 ## 8. 测试预言的落地情况（差分 / 字节级 / 代数律）

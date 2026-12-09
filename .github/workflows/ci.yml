@@ -24,9 +24,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: moon fmt --check
         run: moon fmt --check
       - name: moon check --deny-warn --target all
@@ -68,9 +66,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: moon test --target ${{ matrix.target }}
         run: moon test --target ${{ matrix.target }}
 
@@ -90,9 +86,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: Coverage gate
         run: node scripts/check_coverage.mjs
 
@@ -112,9 +106,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: Coverage matrix gate
         run: node scripts/check_coverage_matrix.mjs
       - name: Upload coverage matrix
@@ -140,9 +132,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: Perf gate self-test
         run: node scripts/check_perf.mjs --self-test
       - name: Perf gate (moon bench + ratios)
@@ -166,9 +156,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: Install Z3
         run: sudo apt-get update && sudo apt-get install -y z3
       - name: moon prove
@@ -186,9 +174,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: Run executable examples
         run: |
           moon run examples/calc --target native
@@ -234,9 +220,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: Diff coverage gate
         run: node scripts/check_diff_coverage.mjs --base "origin/${{ github.base_ref }}"
 
@@ -257,9 +241,7 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: Flaky detection
         run: node scripts/check_flaky.mjs --runs 3
       - name: Upload flaky report
@@ -286,8 +268,6 @@ jobs:
           max_attempts: 3
           retry_wait_seconds: 10
           command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+            bash scripts/ci/install_moonbit.sh
       - name: Mutation testing
         run: node scripts/mutation_test.mjs

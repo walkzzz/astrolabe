@@ -86,6 +86,12 @@ CI：push 后等 11 个 job 全绿；Pages job 会同步部署 `docs/`。
    `& moon ... 2>&1 | Out-String` 会打印 `NativeCommandError` 噪音，而
    `$ErrorActionPreference='SilentlyContinue'` 会把 stderr 文本整个丢掉 —— 改为经 `cmd.exe`
    重定向到临时文件再读回 UTF-8，同时拿到完整文本与真实退出码。
+4. **CI 的工具链 core 会缺清单（2026-12-09）**：0.6.2 的 run 里 `moon test --target js` 直接 255：
+   `Cannot load the standard-library module manifest in /home/runner/.moon/lib/core` /
+   `Missing dependency manifest moon.mod`。装完 `moon` 不等于 `~/.moon/lib/core` 就绪，
+   而报错点落在测试步骤上，看着像代码挂了。现在所有 job 统一走
+   `scripts/ci/install_moonbit.sh`：装完校验 core 清单，缺了清掉重装一次，再缺才 `::error::` 并打印
+   `~/.moon/lib` 目录。判断 CI 红与代码有关前，先看是不是这一类工具链问题。
 
 ## 7. 失败分类
 
