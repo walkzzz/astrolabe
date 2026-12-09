@@ -1,0 +1,36 @@
+{
+  "schema": "published@1",
+  "updated": "2026-12-09",
+  "name": "walkzzz/astrolabe",
+  "version": "0.6.2",
+  "checksum": "45e3149560a2036189418fb6bec2296ea83a62d50607016fa3e88ad36a619dbf",
+  "published_at": "2026-12-09T07:54:54.710650+00:00",
+  "build_status": "success",
+  "checks": [
+    {
+      "id": "PUB1",
+      "ok": true
+    },
+    {
+      "id": "PUB2",
+      "ok": true
+    },
+    {
+      "id": "PUB3",
+      "ok": true
+    },
+    {
+      "id": "PUB4",
+      "ok": true
+    },
+    {
+      "id": "PUB5",
+      "ok": true
+    },
+    {
+      "id": "PUB6",
+      "ok": true
+    }
+  ],
+  "ok": true
+}
