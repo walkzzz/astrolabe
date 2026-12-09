@@ -56,9 +56,11 @@ moon check --deny-warn --target all   ✅ 零警告
 moon test --target all                ✅ 390 × 4 后端
 moon test --enable-coverage ...       ✅ core 655/655 = 100%
 moon prove（WSL + Z3）                ✅ 7 goals proved
-moon bench --target native benchmarks/ ✅ 25 项
-node scripts/check_coverage.mjs       ✅ core ≥ 90%
-node scripts/mutation_test.mjs        ✅ 10 变异点（KILLED 见运行输出）
+moon bench --target native benchmarks/ ✅ 52 项（含 stdlib JSON 对照）
+node scripts/check_coverage.mjs       ✅ core = 100%（native）
+node scripts/check_coverage_matrix.mjs ✅ 四后端各 655/655
+node scripts/check_perf.mjs           ✅ 11 条比值 + 8 条上限，全部通过
+node scripts/mutation_test.mjs        ✅ 23/23 KILLED
 ```
 
 ### 形式化验证审查
@@ -112,9 +114,11 @@ Astrolabe 定位：**位置感知（line:column:offset）+ 显式 commit/alt 回
 | check 零警告 | `moon check --deny-warn --target all` | ✅ | 本机实测 |
 | 测试全绿 | 390 × 4 | ✅ | `moon test --target all` |
 | 覆盖率门槛 | core = 100% | ✅ | `node scripts/check_coverage.mjs`（100%） |
+| 覆盖率矩阵 | 四后端各 100% | ✅ | `node scripts/check_coverage_matrix.mjs` → `docs/coverage-matrix.json` |
+| 性能回退 | 比值不越界 + 无 10 倍级崩塌 | ✅ | `node scripts/check_perf.mjs` → `docs/perf-gate.json` |
 | 形式化 | 7 goals | ✅ | `moon prove`（WSL + Z3） |
 | 变异 | 23 点全 KILLED | ✅ | `node scripts/mutation_test.mjs`（2026-12-08 实测 23/23） |
-| 基准 | 25+ | ✅ | `moon bench --target native benchmarks/` |
+| 基准 | 52 项 | ✅ | `moon bench --target native benchmarks/` |
 | `.mbti` 契约 | 无漂移 | ✅ | `moon info && git diff --exit-code` |
 | 文档一致性 | 版本/测试数/死链 | ✅ | `node scripts/check_docs.mjs` |
 | 跨语言差分 | 380 条语料 vs `JSON.parse` | ✅ | `node scripts/cross_json_diff.mjs`（OK 241 / ERR 139） |

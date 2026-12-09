@@ -1,0 +1,32 @@
+{
+  "schema": "perf-budget@1",
+  "updated": "2026-12-09",
+  "baselines_note": "baseline_ns 为 2026-12-09 本机 release 单轮均值，判门禁时乘 factor；只用于抓 10 倍级崩塌，不承担'性能没退化'的承诺",
+  "min_benchmarks": 45,
+  "ratios": [
+    { "id": "linear.char", "numerator": "char_1000", "denominator": "char_100", "max": 20, "why": "10 倍输入应≈10 倍耗时；显著更大即 O(n²)" },
+    { "id": "linear.string", "numerator": "string_1000", "denominator": "string_100", "max": 20, "why": "字面量匹配必须线性（BMP 快路径）" },
+    { "id": "linear.bind", "numerator": "bind_1000", "denominator": "bind_100", "max": 20, "why": "组合子链深度的成本必须线性" },
+    { "id": "linear.map", "numerator": "map_1000", "denominator": "map_100", "max": 20, "why": "map 包装不得引入累积开销" },
+    { "id": "linear.many", "numerator": "many_1000", "denominator": "many_100", "max": 20, "why": "重复组合子必须线性" },
+    { "id": "linear.satisfy", "numerator": "satisfy_1000", "denominator": "satisfy_100", "max": 20, "why": "逐字符判定必须线性" },
+    { "id": "linear.count", "numerator": "count_500_of_1000", "denominator": "count_50_of_100", "max": 22, "why": "count 的 10 倍工作量必须≈10 倍耗时" },
+    { "id": "linear.json_object_10x", "numerator": "json_object_100", "denominator": "json_object_10", "max": 30, "why": "10 倍键值对；超过说明每个元素还在重建子文法" },
+    { "id": "linear.json_array_10x", "numerator": "json_array_1000", "denominator": "json_array_100", "max": 35, "why": "10 倍元素；超过说明存在按元素重复构造" },
+    { "id": "linear.http_20_headers", "numerator": "http_request_20_headers", "denominator": "http_request_5_headers", "max": 12, "why": "头数量 4 倍，耗时应≈4 倍（线性扫描）" },
+    { "id": "linear.http_50_headers", "numerator": "http_request_50_headers", "denominator": "http_request_5_headers", "max": 30, "why": "头数量 10 倍，耗时应≈10 倍" }
+  ],
+  "min_ratios": [
+    { "id": "commit.avoids_backtracking", "numerator": "alt_nocommit", "denominator": "alt_with_commit", "min": 8, "why": "commit 的核心卖点：避免隐式回溯的指数爆炸。这个优势消失说明回溯控制退化了" }
+  ],
+  "ceilings": [
+    { "bench": "char_1000", "baseline_ns": 96210, "factor": 10 },
+    { "bench": "string_1000", "baseline_ns": 57460, "factor": 10 },
+    { "bench": "bind_1000", "baseline_ns": 252980, "factor": 10 },
+    { "bench": "alt_nocommit", "baseline_ns": 61060, "factor": 10 },
+    { "bench": "json_object_100", "baseline_ns": 962180, "factor": 10 },
+    { "bench": "json_array_1000", "baseline_ns": 6490000, "factor": 10 },
+    { "bench": "http_request_5_headers", "baseline_ns": 91190, "factor": 10 },
+    { "bench": "uri_parse", "baseline_ns": 89980, "factor": 10 }
+  ]
+}

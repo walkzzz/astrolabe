@@ -61,7 +61,9 @@ _MoonBit 生态首个位置感知解析器组合子库，灵感来自 OCaml [Ang
   - **跨语言差分**：`cmd/cross` 输出 hex 语料，Node 用语言外的 `JSON.parse` 对拍 380 条；
   - **HTTP 状态机级**：`examples/http/framing.mbt` 校验 CL/TE 互斥、chunked 严格语法与字节级长度；
   - **复杂度**：`scripts/check_scale.mjs` 实测输入 ×4 → 耗时 ×4.09（advisory），另加 500 层嵌套 / 1 MiB / 10 万元素的正确性用例。
-- 缺陷台账 24 条（逃逸 7、挂载率 100%）。方法与阈值见 [docs/testing-strategy.md](docs/testing-strategy.md)、[docs/test-control-system.md](docs/test-control-system.md)。
+- 覆盖率不只看 native：`scripts/check_coverage_matrix.mjs` 对 native / js / wasm / wasm-gc 四个后端各跑一遍行覆盖，都是 655/655。
+- 性能回退有门禁：`scripts/check_perf.mjs` 用**同轮比值**（`char_1000/char_100` 等 11 条，防 O(n²)）+ `commit` 优势下限 + 基线×10 上限，`--self-test` 证明门禁真的会红。
+- 缺陷台账 26 条（逃逸 7、挂载率 100%、逃逸率 26.9%）。方法与阈值见 [docs/testing-strategy.md](docs/testing-strategy.md)、[docs/test-control-system.md](docs/test-control-system.md)。
 
 ## 🚀 快速开始
 

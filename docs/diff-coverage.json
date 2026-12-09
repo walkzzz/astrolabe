@@ -3,17 +3,8 @@
   "base": "origin/main",
   "threshold": 80,
   "diff_coverage": 100,
-  "covered": 22,
-  "executable": 22,
-  "files": [
-    {
-      "file": "examples/json/json.mbt",
-      "changed": 27,
-      "executable": 22,
-      "hit": 22,
-      "percent": 100,
-      "note": ""
-    }
-  ],
+  "covered": 0,
+  "executable": 0,
+  "files": [],
   "ok": true
 }

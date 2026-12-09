@@ -156,6 +156,8 @@ node scripts/check_flaky.mjs --runs 3      # 不稳用例检测
 node scripts/check_oracles.mjs             # 九类 oracle 在线性与固定种子
 node scripts/cross_json_diff.mjs           # 跨语言差分：380 条语料 vs Node JSON.parse
 node scripts/check_scale.mjs               # 复杂度 advisory（4× 输入 → 写 docs/scale.json）
+node scripts/check_coverage_matrix.mjs     # 四后端行覆盖率矩阵（native/js/wasm/wasm-gc）
+node scripts/check_perf.mjs                # 性能回退门禁（比值 + 上限；--self-test 自检）
 node scripts/mutation_test.mjs             # 变异门禁（23/23）
 node scripts/metrics.mjs --check           # 缺陷台账 / 挂载率 / 逃逸率
 ```

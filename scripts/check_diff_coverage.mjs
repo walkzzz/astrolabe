@@ -126,10 +126,20 @@ const staleReport = (() => {
 })();
 if (staleReport && !refresh) console.log('覆盖率报告比源码旧，正在重新采集...');
 if (refresh || staleReport) {
-  tryRun('moon coverage clean');
-  run('moon test --enable-coverage --target native');
-  mkdirSync(dirname(covPath), { recursive: true });
-  run(`moon coverage report -f coveralls -o "${covPath}"`);
+  // 采集会失败：2026-12-09 实测在四后端覆盖率矩阵刚跑完之后，直接采集失败过一次
+  // （上一次的 trace 与本次插桩对不上）。清一次再重试一次，比让门禁随机飘红可靠。
+  const collect = () => {
+    tryRun('moon coverage clean');
+    run('moon test --enable-coverage --target native');
+    mkdirSync(dirname(covPath), { recursive: true });
+    run(`moon coverage report -f coveralls -o "${covPath}"`);
+  };
+  try {
+    collect();
+  } catch {
+    console.log('采集失败，清理 trace 后重试一次...');
+    collect();
+  }
 }
 const coveralls = JSON.parse(readFileSync(covPath, 'utf8'));
 const byFile = new Map();

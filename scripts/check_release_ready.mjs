@@ -31,7 +31,11 @@ const steps = [
   { id: 'metrics', what: '缺陷闭环度量（挂载率 100% / 逃逸率不升 / 0 blocker）', cmd: ['node', 'scripts/metrics.mjs', '--check'], slow: false },
   { id: 'diff_cov', what: '变更覆盖率 ≥ 80%', cmd: ['node', 'scripts/check_diff_coverage.mjs'], slow: true },
   { id: 'flaky', what: '不稳定用例（3 轮 native 全绿）', cmd: ['node', 'scripts/check_flaky.mjs', '--runs', '3'], slow: true },
-  { id: 'coverage', what: '覆盖率门槛 core = 100%（读已有 trace，不重跑测试）', cmd: ['node', 'scripts/check_coverage.mjs', '--skip-test'], slow: true },
+  // 覆盖率只在矩阵里量：matrix 会自己跑四后端带插桩的测试，覆盖 native 口径。
+  // 保留一个 `check_coverage.mjs --skip-test` 只会读上一次留下的 trace（可能是别的后端的），
+  // 名义是 native、实际是别人，属于"看起来多一道门，其实多一个错误来源"。
+  { id: 'cov_matrix', what: '四后端行覆盖率矩阵（native/js/wasm/wasm-gc 各 100%）', cmd: ['node', 'scripts/check_coverage_matrix.mjs'], slow: true },
+  { id: 'perf', what: '性能门禁（11 条比值 + 8 条基线×10 上限）', cmd: ['node', 'scripts/check_perf.mjs'], slow: true },
   { id: 'mutation', what: '变异 23/23 KILLED', cmd: ['node', 'scripts/mutation_test.mjs'], slow: true },
   { id: 'pages', what: '页面门禁（结构 + 11 导出语义，构建 playground js）', cmd: ['node', 'scripts/check_pages.mjs'], slow: true },
 ];

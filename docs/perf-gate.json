@@ -1,0 +1,155 @@
+{
+  "schema": "perf-gate@1",
+  "updated": "2026-12-09",
+  "ok": true,
+  "benchmarks": 52,
+  "ratios": [
+    {
+      "id": "linear.char",
+      "value": 7.36,
+      "max": 20,
+      "ok": true,
+      "why": "10 倍输入应≈10 倍耗时；显著更大即 O(n²)"
+    },
+    {
+      "id": "linear.string",
+      "value": 9.01,
+      "max": 20,
+      "ok": true,
+      "why": "字面量匹配必须线性（BMP 快路径）"
+    },
+    {
+      "id": "linear.bind",
+      "value": 9.33,
+      "max": 20,
+      "ok": true,
+      "why": "组合子链深度的成本必须线性"
+    },
+    {
+      "id": "linear.map",
+      "value": 9.93,
+      "max": 20,
+      "ok": true,
+      "why": "map 包装不得引入累积开销"
+    },
+    {
+      "id": "linear.many",
+      "value": 7.44,
+      "max": 20,
+      "ok": true,
+      "why": "重复组合子必须线性"
+    },
+    {
+      "id": "linear.satisfy",
+      "value": 9.26,
+      "max": 20,
+      "ok": true,
+      "why": "逐字符判定必须线性"
+    },
+    {
+      "id": "linear.count",
+      "value": 9.88,
+      "max": 22,
+      "ok": true,
+      "why": "count 的 10 倍工作量必须≈10 倍耗时"
+    },
+    {
+      "id": "linear.json_object_10x",
+      "value": 11.83,
+      "max": 30,
+      "ok": true,
+      "why": "10 倍键值对；超过说明每个元素还在重建子文法"
+    },
+    {
+      "id": "linear.json_array_10x",
+      "value": 12.56,
+      "max": 35,
+      "ok": true,
+      "why": "10 倍元素；超过说明存在按元素重复构造"
+    },
+    {
+      "id": "linear.http_20_headers",
+      "value": 3.97,
+      "max": 12,
+      "ok": true,
+      "why": "头数量 4 倍，耗时应≈4 倍（线性扫描）"
+    },
+    {
+      "id": "linear.http_50_headers",
+      "value": 9.21,
+      "max": 30,
+      "ok": true,
+      "why": "头数量 10 倍，耗时应≈10 倍"
+    },
+    {
+      "id": "commit.avoids_backtracking",
+      "value": 33.1,
+      "min": 8,
+      "ok": true,
+      "why": "commit 的核心卖点：避免隐式回溯的指数爆炸。这个优势消失说明回溯控制退化了"
+    }
+  ],
+  "ceilings": [
+    {
+      "bench": "char_1000",
+      "measured_ns": 94260,
+      "limit_ns": 962100,
+      "factor": 10,
+      "ok": true
+    },
+    {
+      "bench": "string_1000",
+      "measured_ns": 56030,
+      "limit_ns": 574600,
+      "factor": 10,
+      "ok": true
+    },
+    {
+      "bench": "bind_1000",
+      "measured_ns": 227920,
+      "limit_ns": 2529800,
+      "factor": 10,
+      "ok": true
+    },
+    {
+      "bench": "alt_nocommit",
+      "measured_ns": 50650,
+      "limit_ns": 610600,
+      "factor": 10,
+      "ok": true
+    },
+    {
+      "bench": "json_object_100",
+      "measured_ns": 1060000,
+      "limit_ns": 9621800,
+      "factor": 10,
+      "ok": true
+    },
+    {
+      "bench": "json_array_1000",
+      "measured_ns": 4770000,
+      "limit_ns": 64900000,
+      "factor": 10,
+      "ok": true
+    },
+    {
+      "bench": "http_request_5_headers",
+      "measured_ns": 88310,
+      "limit_ns": 911900,
+      "factor": 10,
+      "ok": true
+    },
+    {
+      "bench": "uri_parse",
+      "measured_ns": 66590,
+      "limit_ns": 899800,
+      "factor": 10,
+      "ok": true
+    }
+  ],
+  "failures": [],
+  "notes": [
+    "解析到 52 个基准"
+  ],
+  "method": "机器无关比值（同轮相除，抵消机器速度）+ 优势下限 + 基线×10 的数量级上限。不是\"性能没退化\"的承诺，是\"没有 O(n²) 与 10 倍级崩塌\"的守门。"
+}

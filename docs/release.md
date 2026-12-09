@@ -9,10 +9,13 @@
 |---|---|---|
 | 版本号 | `moon.mod` 的 `version` | `scripts/check_version.mjs`（9 个引用点） |
 | 测试数 / 覆盖率 / 变异 | `docs/coverage.json` | `scripts/sync_pages.mjs --check`（README 徽章 / 页面 / assessment） |
-| 覆盖率门槛 | `scripts/check_coverage.mjs`（core ≥ 90%，库口径 ≥ 85%） | 同上 |
-| 文档断言 | `scripts/check_docs.mjs`（A1–A7） | 同上 |
+| 覆盖率门槛 | `scripts/check_coverage.mjs`（core = 100%，library = 100%，native 口径） | 同上 |
+| 覆盖率矩阵 | `docs/coverage-matrix.json` | `scripts/check_coverage_matrix.mjs`（四后端各 100%） |
+| 性能预算 | `docs/perf-budget.json` | `scripts/check_perf.mjs`（比值 + 基线×10 上限） |
+| 文档断言 | `scripts/check_docs.mjs`（A1–A12） | 同上 |
 
 改数字先改 `docs/coverage.json`，再跑 `node scripts/sync_pages.mjs --check` 找出所有漂移点。
+覆盖率数字由 `check_coverage.mjs` 跑完自动回写，不要手抄。
 
 ## 2. 升版
 
@@ -36,11 +39,13 @@ node scripts/check_release_ready.mjs --skip-slow   # 快跑（约 1 分钟，日
 node scripts/check_release_ready.mjs               # 全量（含 check/test/coverage/mutation/pages，发布前必跑）
 ```
 
-全量清单（9 项）：version / docs / pages_numbers / fmt / check（四目标零警告）/
-test（native 239）/ coverage（core ≥ 90%）/ mutation（12/12 KILLED）/ pages（结构 + 11 导出语义）。
+全量清单（16 项）：version / docs / pages_numbers / fmt / check（四目标零警告）/
+test（native 390）/ oracles / cross（跨语言差分）/ scale / metrics / diff_cov / flaky（3 轮）/
+coverage_matrix（四后端各 100%，native 口径由它覆盖）/ perf（比值 + 上限）/ mutation（23/23 KILLED）/
+pages（结构 + 11 导出语义）。
 
-任一项红则不得发布。CI 的 8 个 job 与本清单同源，但 CI 不替代本地全量：CI 的 coverage
-只在 push 后跑，本地先跑能省一轮红灯。
+任一项红则不得发布。CI 的 11 个 job 与本清单同源，但 CI 不替代本地全量：CI 的 coverage
+只在 push 后跑，本地先跑能省一轮红灯。`--skip-slow` 约 1 分钟，全量约 3 小时（变异与四后端覆盖率是大头）。
 
 ## 4. 发布
 
@@ -67,7 +72,7 @@ curl https://mooncakes.io/api/v0/modules/walkzzz/astrolabe
 
 返回里 `build_status` 从 `queued` 走到 `success` 才算真正上架可下载。
 
-CI：push 后等 8 个 job 全绿；Pages job 会同步部署 `docs/`。
+CI：push 后等 11 个 job 全绿；Pages job 会同步部署 `docs/`。
 若 quality job 红在 `check_pages` 的版本断言，说明 `docs/index.html` 的
 `brand-ver` 或 `moon add ...@x.y.z` 没跟着 `bump_version.mjs` 走。
 

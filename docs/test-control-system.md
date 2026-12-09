@@ -134,6 +134,8 @@
 | G15 | 测试预言 | `node scripts/check_oracles.mjs` | 9 个 oracle 在线、种子未变、参考实现仅 test 作用域 | 每次 push/PR | 阻断 |
 | G16 | 跨语言差分 | `node scripts/cross_json_diff.mjs` | 380 条语料与 Node `JSON.parse` 判定+语义一致 | 每次 push/PR | 阻断 |
 | G17 | 复杂度 | `node scripts/check_scale.mjs` | 4× 输入耗时不超 8×，写 `docs/scale.json` | 每次 push/PR | advisory |
+| G18 | 覆盖率矩阵 | `node scripts/check_coverage_matrix.mjs` | 四后端各 core = 100%，写 `docs/coverage-matrix.json` | 每次 push/PR | 阻断 |
+| G19 | 性能回退 | `node scripts/check_perf.mjs` | 同轮比值不越界（O(n²) 探测）+ commit 优势 ≥ 8× + 基线×10 上限，写 `docs/perf-gate.json` | 每次 push/PR | 阻断 |
 
 ### 4.2 渐进收紧原则
 

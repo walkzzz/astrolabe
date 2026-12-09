@@ -49,9 +49,20 @@ const ASSERTIONS = [
     async run(root) {
       const mod = extractVersion(await read('moon.mod', root));
       const cl = await read('CHANGELOG.md', root);
-      const latest = cap(/^## \[([^\]]+)\]/m, cl, 'CHANGELOG.md', 'latest entry').value;
+      // 允许顶层有 [Unreleased] 段（工具链/CI 改动先攒着，不为此专门升版本），
+      // 但必须存在一个与 moon.mod 同号的条目，且 [Unreleased] 段不能是空的。
+      const headings = [...cl.matchAll(/^## \[([^\]]+)\]/gm)].map((m) => m[1]);
+      const hasUnreleased = headings[0] === 'Unreleased';
+      const latest = hasUnreleased ? headings[1] : headings[0];
+      if (!latest) throw new Error('CHANGELOG.md 里没有任何 [x.y.z] 条目');
       if (mod !== latest) throw new Error(`CHANGELOG latest=${latest} != moon.mod=${mod}`);
-      return { moon_mod: mod, changelog_latest: latest };
+      if (hasUnreleased) {
+        const body = cl.slice(cl.indexOf('## [Unreleased]'), cl.indexOf(`## [${latest}]`));
+        if (body.replace(/## \[Unreleased\]/, '').trim().length < 20) {
+          throw new Error('CHANGELOG 的 [Unreleased] 段是空的：要么写内容，要么删掉');
+        }
+      }
+      return { moon_mod: mod, changelog_latest: latest, unreleased: hasUnreleased };
     },
   },
   {
@@ -296,6 +307,20 @@ async function selfTest() {
       '<strong>386 × 4</strong><span>覆盖率（655/655 核心）</span>' +
       '<strong>3 / 3</strong><span>变异点 KILLED</span>\n');
     await assertThrows('ST7', tmp, 'A12');
+
+    // 负向：[Unreleased] 段是空的 → A2 必须红（允许暂存，但不允许挂个空壳）
+    await writeFile(path.join(tmp, 'moon.mod'), 'name = "walkzzz/astrolabe"\n\nversion = "0.5.0"\n');
+    await writeFile(path.join(tmp, 'CHANGELOG.md'),
+      '# Changelog\n\n## [Unreleased]\n\n## [0.5.0] - 2026-01-01\n\n- 已发布的内容\n');
+    await assertThrows('ST8', tmp, 'A2');
+
+    // 正向：[Unreleased] 有内容且下面有同号条目 → A2 必须绿
+    await writeFile(path.join(tmp, 'CHANGELOG.md'),
+      '# Changelog\n\n## [Unreleased]\n\n- 下一版待发布的内容（脚本/CI 改动先攒着）\n\n## [0.5.0] - 2026-01-01\n\n- 已发布的内容\n');
+    const okRunU = await runAssertions(tmp);
+    const a2u = okRunU.results.find((a) => a.id === 'A2');
+    if (!a2u || !a2u.ok) throw new Error('ST9: expected A2 to PASS with a non-empty [Unreleased] section');
+    out.push('ST9: OK (A2 accepted a non-empty [Unreleased] head)');
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

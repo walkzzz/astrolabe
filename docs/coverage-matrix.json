@@ -1,0 +1,48 @@
+{
+  "schema": "coverage-matrix@1",
+  "updated": "2026-12-09",
+  "backends": [
+    {
+      "backend": "native",
+      "tests": 390,
+      "failed": 0,
+      "covered": 655,
+      "total": 655,
+      "percent": 100,
+      "ok": true
+    },
+    {
+      "backend": "js",
+      "tests": 390,
+      "failed": 0,
+      "covered": 655,
+      "total": 655,
+      "percent": 100,
+      "ok": true
+    },
+    {
+      "backend": "wasm",
+      "tests": 390,
+      "failed": 0,
+      "covered": 655,
+      "total": 655,
+      "percent": 100,
+      "ok": true
+    },
+    {
+      "backend": "wasm-gc",
+      "tests": 390,
+      "failed": 0,
+      "covered": 655,
+      "total": 655,
+      "percent": 100,
+      "ok": true
+    }
+  ],
+  "consistent": true,
+  "thresholds": {
+    "core": 100,
+    "library": 100
+  },
+  "note": "四后端行覆盖。口径与 check_coverage.mjs 一致（排除 benchmarks/examples/cmd/proof/playground）。后端间数值差异只报告不判红：不同后端插桩粒度可能不同。"
+}

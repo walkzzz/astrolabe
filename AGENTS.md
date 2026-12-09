@@ -7,7 +7,9 @@ MoonBit 位置感知解析器组合子库（参考 OCaml Angstrom，MIT）。主
 - `moon check --deny-warn --target all` — 零警告
 - `moon test --target all` — 390 测试 × 4 后端全绿（wasm / wasm-gc / js / native）
 - `moon bench --target native benchmarks/` — 25+ 基准（含 stdlib JSON 对照）
-- `node scripts/check_coverage.mjs` — 覆盖率门槛（core ≥ 90%）
+- `node scripts/check_coverage.mjs` — 覆盖率门槛（core = 100%，native 口径）
+- `node scripts/check_coverage_matrix.mjs` — 四后端行覆盖率矩阵（native / js / wasm / wasm-gc 各 100%）
+- `node scripts/check_perf.mjs` — 性能门禁：机器无关比值（防 O(n²)）+ 基线×10 上限；`--self-test` 自检
 - `node scripts/mutation_test.mjs` — 23 变异点全 KILLED（`SKIPPED` 也算失败）
 - `node scripts/metrics.mjs --check` — 缺陷台账：挂载率 100% / 逃逸率不升 / 0 blocker
 - `node scripts/check_diff_coverage.mjs` — 变更覆盖率 ≥ 80%（只测新增行，PR 硬门禁）

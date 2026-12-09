@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+补齐"本地全绿 → 线上能守住"的两个缺口：后端覆盖率口径与性能回退门禁。库代码未改动。
+
+### Added
+
+- **`scripts/check_coverage_matrix.mjs`**：四后端行覆盖率矩阵。逐后端
+  `moon coverage clean` → `moon test --enable-coverage --target B` → `moon coverage report`，
+  口径与 `check_coverage.mjs` 一致。实测 native / js / wasm / wasm-gc 各 655/655 = 100%，
+  结果写 `docs/coverage-matrix.json`。此前只有 native 量过覆盖率，"测试通过"不等于"行被执行"。
+- **`scripts/check_perf.mjs`**：性能回退门禁。绝对时间进 CI 阈值在本仓不可行（同机跨轮 ±25%、
+  CI 换机器），因此只守与机器速度无关的性质：11 条同轮比值（`char_1000/char_100` ≤ 20、
+  `json_array_1000/json_array_100` ≤ 35 等，用来抓 O(n²) 与"按元素重建子文法"）、
+  `alt_nocommit/alt_with_commit ≥ 8`（commit 的反回溯收益不能消失）、8 条基线×10 的数量级上限。
+  快照写 `docs/perf-gate.json`；`--self-test` 用合成数据验证门禁会红。
+- **`docs/perf-budget.json`**：比值/优势/上限的预算表，与脚本分离，改动可 review。
+- CI 新增 `coverage-matrix` 与 `perf` 两个 job（共 15 个）；`check_release_ready.mjs` 纳入这两步。
+
+### Changed
+
+- `docs/release.md` 的全量清单从 9 项更新为 18 项，并修掉"native 239 / 12 变异点 / core ≥ 90% / 8 个 job"
+  等过期数字；`docs/assessment.md`、`docs/testing-strategy.md`、`docs/test-control-system.md`（新增 G18/G19）、
+  `AGENTS.md`、README 同步。
+
+### Fixed
+
+- **文档里的门槛数字过期**：`AGENTS.md`、`docs/release.md`、`docs/assessment.md` 三处还写着 "core ≥ 90%"，
+  实际早已是 100%；README 的缺陷台账条数写着 24，实际 26。
+
 ## [0.6.2] - 2026-12-09
 
 JSON 解析器构造位置优化。这一版只改"子解析器在哪里构造"，不动文法语义、不动输入表示。

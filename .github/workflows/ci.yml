@@ -75,7 +75,7 @@ jobs:
         run: moon test --target ${{ matrix.target }}
 
   coverage:
-    name: coverage gate (core >= 90%)
+    name: coverage gate (core = 100%)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -95,6 +95,64 @@ jobs:
             "$HOME/.moon/bin/moon" update
       - name: Coverage gate
         run: node scripts/check_coverage.mjs
+
+  coverage-matrix:
+    name: coverage matrix (native / js / wasm / wasm-gc)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install MoonBit + update registry (retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: |
+            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+            "$HOME/.moon/bin/moon" update
+      - name: Coverage matrix gate
+        run: node scripts/check_coverage_matrix.mjs
+      - name: Upload coverage matrix
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-matrix
+          path: docs/coverage-matrix.json
+
+  perf:
+    name: perf gate (ratios + ceilings)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install MoonBit + update registry (retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: |
+            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+            "$HOME/.moon/bin/moon" update
+      - name: Perf gate self-test
+        run: node scripts/check_perf.mjs --self-test
+      - name: Perf gate (moon bench + ratios)
+        run: node scripts/check_perf.mjs
+      - name: Upload perf snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-gate
+          path: docs/perf-gate.json
 
   prove:
     name: moon prove (Why3 + Z3)
